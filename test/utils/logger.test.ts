@@ -28,22 +28,43 @@ describe('logger', () => {
         assert.deepEqual(output.log, []);
     });
 
-    it('prints errors with the error message on the next line', (t) => {
+    it('prints errors with their stack trace on the next line', (t) => {
         const output = captureLogs(t);
-        logger.error('Hero poller failed', new Error('deadlock-api 503'));
+        const error = new Error('deadlock-api 503');
+        logger.error('Hero poller failed', error);
+        assert.deepEqual(output.error, [
+            '[2026-11-01T12:00:00.000Z] [ERROR] Hero poller failed',
+            `  → ${error.stack}`,
+        ]);
+        assert.match(output.error[1] ?? '', /^ {2}→ Error: deadlock-api 503\n\s+at /);
+    });
+
+    it('prints the message of an error without a stack', (t) => {
+        const output = captureLogs(t);
+        const error = new Error('deadlock-api 503');
+        delete error.stack;
+        logger.error('Hero poller failed', error);
         assert.deepEqual(output.error, [
             '[2026-11-01T12:00:00.000Z] [ERROR] Hero poller failed',
             '  → deadlock-api 503',
         ]);
     });
 
-    it('prints only the message when there is no Error to show', (t) => {
+    it('prints values that are not Errors as text', (t) => {
         const output = captureLogs(t);
-        logger.error('Something failed');
-        logger.error('Something else failed', 'not an Error');
+        logger.error('Something failed', 'not an Error');
+        logger.error('Something else failed', 503);
         assert.deepEqual(output.error, [
             '[2026-11-01T12:00:00.000Z] [ERROR] Something failed',
+            '  → not an Error',
             '[2026-11-01T12:00:00.000Z] [ERROR] Something else failed',
+            '  → 503',
         ]);
+    });
+
+    it('prints only the message when no error is given', (t) => {
+        const output = captureLogs(t);
+        logger.error('Something failed');
+        assert.deepEqual(output.error, ['[2026-11-01T12:00:00.000Z] [ERROR] Something failed']);
     });
 });
