@@ -127,13 +127,13 @@ The script:
 
 If any step fails, the script stops and says why. Up to step 5, nothing has changed and the bot keeps running. After the bot is stopped, it stays stopped rather than running a half-updated version: fix the problem and run the script again, or install the previous release. The checks in step 3 catch the known reasons for that; what's left is things like Discord rejecting the slash command registration, or a full disk.
 
-Read the release notes before updating; they say if a release needs anything done by hand.
+Before updating, check [UPGRADING.md](UPGRADING.md) for anything the release needs done by hand. The same steps are in the release notes, under **Upgrading**. When skipping versions, do the steps of every release in between.
 
 `update.sh` restarts the existing pm2 process with the settings pm2 saved when it was first started. If a release changes `ecosystem.config.cjs`, its notes will say so; then run `pm2 delete <name>`, `pm2 start ecosystem.config.cjs` and `pm2 save` once after updating.
 
 ### Updating Node.js
 
-When a release needs a newer Node.js than the server has, its notes say so, and `update.sh` stops at step 3 with the bot still running. pm2 finds Node.js through the environment it saved when the bot was first started, so a plain restart keeps the old version. `pm2 restart --update-env` from a shell that uses the new version moves the bot over. With nvm, in the bot's folder:
+When a release needs a newer Node.js than the server has, its UPGRADING section says so, and `update.sh` stops at step 3 with the bot still running. pm2 finds Node.js through the environment it saved when the bot was first started, so a plain restart keeps the old version. `pm2 restart --update-env` from a shell that uses the new version moves the bot over. With nvm, in the bot's folder:
 
 ```bash
 pm2 -v                                # note pm2's version: nvm installs global packages per Node.js version
@@ -163,44 +163,7 @@ Restore the backup first: an older release refuses a database a newer one has up
 
 ### Switching from a git checkout
 
-Releases before the bundle (up to v0.2.1) were run from a git checkout. To move such a server to the bundle once, keep the old folder untouched, so you can go back to it:
-
-1. Stop the bot and move the old folder aside. v0.2.1 has no `npm run backup`; the old folder keeps the database as it was.
-
-   ```bash
-   pm2 stop possydeadlock
-   mv ~/PossyDeadlock ~/PossyDeadlock-old
-   ```
-
-2. Download and extract the release into a new `~/PossyDeadlock`, as in [Server Setup § 1](#1-download-the-release).
-
-3. Copy the database and `.env` across, then list the settings the new `.env.example` has and `.env` doesn't:
-
-   ```bash
-   cd ~/PossyDeadlock
-   cp -r ~/PossyDeadlock-old/data .
-   cp ~/PossyDeadlock-old/.env .
-   grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' .env.example | tr -d '=' | while read -r key; do
-     grep -qE "^$key=" .env || echo "Missing from .env: $key"
-   done
-   ```
-
-   Add each missing setting to `.env`; `.env.example` describes them. `PM2_APP_NAME` is always among them, since it arrived with the bundle: set it to `possydeadlock` to keep the current pm2 name. Run the check again until it prints nothing.
-
-4. Replace the old pm2 process with the new one, and register the slash commands:
-
-   ```bash
-   pm2 delete possydeadlock
-   npm run deploy
-   pm2 start ecosystem.config.cjs
-   pm2 save
-   ```
-
-5. Check `pm2 logs possydeadlock` for the `DB: applied migration N` lines and `Ready!`.
-
-To go back: `pm2 delete possydeadlock`, then in `~/PossyDeadlock-old` run `npm run deploy` and `pm2 start ecosystem.config.cjs`, then `pm2 save`. The old folder still has its own database, from before the switch.
-
-From then on, update with `./scripts/update.sh`.
+Releases up to v0.2.1 ran from a git checkout. Switching such a server to the bundle is a one-time upgrade step, described in [UPGRADING.md](UPGRADING.md) under the first release with a bundle.
 
 ## Running a Second Instance
 
