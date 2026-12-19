@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The first check after upgrading marks the current official posts as seen without posting them, so they aren't posted again.
 - Official posts have "Steam announcement" as their footer instead of the author's name, since the RSS feed has no author.
 - `/news set-channel` also skips the official posts already in the RSS feed, and `/news last-post` shows the newest official post from the RSS feed, or in `all` mode the newer of that and the newest third-party article.
+- Stopping or restarting the bot now shuts it down cleanly: it stops its scheduled jobs, disconnects from Discord and closes the database, so recent writes are moved from `database.sqlite-wal` into `database.sqlite`.
+- Error logs now include the stack trace, showing where the error happened, and errors that aren't standard error objects are logged instead of left out.
 
 ### Fixed
 
@@ -48,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `zod` is now a production dependency — it was listed as a dev dependency despite being used at runtime, so deploying with `npm ci --omit=dev` would crash the bot on startup
 - When several news posts are new at once, for example after the bot was offline, they're now posted oldest first instead of newest first.
 - Steam News API requests now time out after 15 seconds, so a stalled request no longer stops news from being posted.
+- A stalled article page no longer holds up news. Loading a post's preview image now gives up after 5 seconds, and the post goes out without an image. A failed image load is logged as a warning.
+- Crashes are now logged with a timestamp and their cause, and the bot exits so pm2 restarts it. Previously Node.js printed its own message without a timestamp, which was hard to match to the rest of the log. An error from the Discord connection is now logged instead of crashing the bot.
 
 ### Security
 
