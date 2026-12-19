@@ -5,6 +5,8 @@ export const logger = {
     warn: (msg: string): void => console.warn(`[${timestamp()}] [WARN] ${msg}`),
     error: (msg: string, err?: unknown): void => {
         console.error(`[${timestamp()}] [ERROR] ${msg}`);
-        if (err instanceof Error) console.error(`  → ${err.message}`);
+        if (err === undefined) return;
+        const details = err instanceof Error ? (err.stack ?? err.message) : String(err);
+        console.error(`  → ${details}`);
     },
 };

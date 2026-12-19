@@ -91,6 +91,12 @@ pm2 startup
 
 pm2 reads `ecosystem.config.cjs` only on `pm2 start ecosystem.config.cjs`. To rename the process later, change `PM2_APP_NAME`, run `pm2 delete <old name>`, then start it again with `pm2 start ecosystem.config.cjs` and `pm2 save`.
 
+### Stopping and crashes
+
+`pm2 stop` and `pm2 restart` shut the bot down cleanly: it stops its scheduled jobs, disconnects from Discord and closes the database, which moves recent writes from `database.sqlite-wal` into `database.sqlite` and removes the `-wal` and `-shm` files.
+
+If the bot crashes, it logs the cause and exits, and pm2 starts it again. In `pm2 logs <name>`, a crash shows up as `[ERROR] Uncaught exception, exiting` or `[ERROR] Unhandled promise rejection, exiting`, followed by the error's stack trace. Errors from the Discord connection are only logged; the bot keeps running and reconnects by itself.
+
 ## npm Scripts on the Server
 
 From a release bundle, these scripts work:

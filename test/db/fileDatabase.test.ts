@@ -1,8 +1,9 @@
 // Uses a real database file instead of the shared in-memory one, so the test can open the same
-// file directly. This covers file-only behavior: WAL mode and pruning backdated seen posts.
+// file directly. This covers file-only behavior: WAL mode, closing, and pruning backdated seen
+// posts.
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -24,7 +25,7 @@ describe('the database file', () => {
     });
 
     after(() => {
-        direct.close();
+        if (direct.isOpen) direct.close();
         rmSync(dir, { recursive: true, force: true });
     });
 
@@ -93,5 +94,13 @@ describe('the database file', () => {
         assert.deepEqual(sent, []);
         assert.equal(database.isPostSeen('guild-3', 'steam-rss', quiet), true);
         assert.equal(database.isPostSeen('guild-3', 'steam-rss', droppedOut), false);
+    });
+
+    it('merges and removes the WAL file when closed, and can be closed twice', () => {
+        // SQLite merges the WAL file when the last connection to the file closes.
+        direct.close();
+        database.closeDatabase();
+        assert.equal(existsSync(`${dbPath}-wal`), false);
+        assert.doesNotThrow(() => database.closeDatabase());
     });
 });

@@ -165,6 +165,7 @@ src/
     visibility.ts     — the visibility option and reply flags
   index.ts            — bot entry point
   interactions.ts     — routes interactions to commands, replies when a command fails
+  shutdown.ts         — clean shutdown on SIGTERM/SIGINT, and logging crashes before exiting
   deploy.ts           — slash command registration script
 test/                 — tests, mirroring src/ (see Testing)
   fixtures/           — saved real responses, such as Steam's RSS feed

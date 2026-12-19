@@ -1,3 +1,5 @@
+import { logger } from './logger.js';
+
 export const encodePostUrl = (url: string): string | null => {
     try {
         const encoded = encodeURI(url);
@@ -16,14 +18,25 @@ export const extractNewsImageUrl = (content: string): string | null => {
     return match?.[1] ?? null;
 };
 
+// The page is fetched only for its preview image, so give up sooner than other requests:
+// failing just means posting without an image.
+const OG_IMAGE_TIMEOUT_MS = 5_000;
+
 export const fetchNewsOgImageUrl = async (url: string): Promise<string | null> => {
     try {
-        const response = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-        if (!response.ok) return null;
+        const response = await fetch(url, {
+            headers: { 'User-Agent': 'Mozilla/5.0' },
+            signal: AbortSignal.timeout(OG_IMAGE_TIMEOUT_MS),
+        });
+        if (!response.ok) {
+            logger.warn(`Could not fetch og:image from ${url}: HTTP ${response.status}`);
+            return null;
+        }
 
         const html = await response.text();
         return html.match(/<meta property="og:image" content="([^"]+)"/i)?.[1] ?? null;
-    } catch {
+    } catch (error) {
+        logger.warn(`Could not fetch og:image from ${url}: ${String(error)}`);
         return null;
     }
 };

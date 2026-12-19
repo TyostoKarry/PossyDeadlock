@@ -137,6 +137,21 @@ describe('postNewsToGuilds', () => {
         assert.equal(sent[0]?.embed?.toJSON().image, undefined);
     });
 
+    it('posts without an image when the page fetch times out', async (t) => {
+        const output = captureConsole(t);
+        const guild = newGuild();
+        setNewsChannel(guild, 'channel-1');
+        const { client, sent } = createNewsClient([guild], { 'channel-1': {} });
+        mockFetch(t, () => {
+            throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+        });
+
+        await post(client, [patchPost]);
+        assert.equal(sent.length, 1);
+        assert.equal(sent[0]?.embed?.toJSON().image, undefined);
+        assert.match(output.warn[0] ?? '', /TimeoutError/);
+    });
+
     it("fetches a post's page once, however many servers get it", async (t) => {
         captureConsole(t);
         const [a, b] = [newGuild(), newGuild()];

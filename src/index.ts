@@ -3,6 +3,7 @@ import { commands } from './commands/index.js';
 import { handleInteraction } from './interactions.js';
 import { logger } from './utils/logger.js';
 import { REJECT_ON_RATE_LIMIT } from './utils/rateLimits.js';
+import { exitOnCrash, shutdown } from './shutdown.js';
 
 const client = new Client({
     intents: [GatewayIntentBits.Guilds],
@@ -13,6 +14,9 @@ const commandsByName = new Collection(commands.map((command) => [command.data.na
 client.on(Events.InteractionCreate, (interaction) =>
     handleInteraction(interaction, commandsByName),
 );
+
+// Without a listener, an 'error' event from the client throws and crashes the bot.
+client.on(Events.Error, (error) => logger.error('Discord client error', error));
 
 client.once(Events.ClientReady, async (readyClient) => {
     logger.info(`Ready! Logged in as ${readyClient.user.tag} [${process.env.ENVIRONMENT}]`);
@@ -25,13 +29,9 @@ client.once(Events.ClientReady, async (readyClient) => {
     startBackupJob();
 });
 
-const shutdown = (signal: string): void => {
-    logger.info(`Received ${signal}, shutting down gracefully...`);
-    client.destroy();
-    process.exit(0);
-};
-
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => void shutdown(client, 'SIGTERM'));
+process.on('SIGINT', () => void shutdown(client, 'SIGINT'));
+process.on('unhandledRejection', exitOnCrash('Unhandled promise rejection'));
+process.on('uncaughtException', exitOnCrash('Uncaught exception'));
 
 client.login(process.env.DISCORD_TOKEN);
