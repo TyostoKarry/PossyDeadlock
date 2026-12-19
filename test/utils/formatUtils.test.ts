@@ -11,6 +11,7 @@ import {
     stripHtml,
 } from '../../src/utils/formatUtils.js';
 import { mockFetch } from '../helpers/fetch.js';
+import { captureConsole } from '../helpers/console.js';
 
 const MESSAGE_LIMIT = 2000;
 
@@ -66,14 +67,29 @@ describe('fetchNewsOgImageUrl', () => {
         assert.equal(await fetchNewsOgImageUrl('https://example.com/post'), null);
     });
 
-    it('returns null for error responses and failed requests', async (t) => {
+    it('fetches with a timeout', async (t) => {
+        const calls = mockFetch(t, () => new Response('<html></html>'));
+        await fetchNewsOgImageUrl('https://example.com/post');
+        assert.ok(calls[0]?.init?.signal instanceof AbortSignal);
+    });
+
+    it('returns null and warns for error responses', async (t) => {
+        const output = captureConsole(t);
         mockFetch(t, () => new Response('Not found', { status: 404 }));
         assert.equal(await fetchNewsOgImageUrl('https://example.com/post'), null);
+        assert.match(
+            output.warn[0] ?? '',
+            /Could not fetch og:image from https:\/\/example\.com\/post: HTTP 404$/,
+        );
+    });
 
+    it('returns null and warns for failed and timed-out requests', async (t) => {
+        const output = captureConsole(t);
         mockFetch(t, () => {
             throw new TypeError('fetch failed');
         });
         assert.equal(await fetchNewsOgImageUrl('https://example.com/post'), null);
+        assert.match(output.warn[0] ?? '', /: TypeError: fetch failed$/);
     });
 });
 
