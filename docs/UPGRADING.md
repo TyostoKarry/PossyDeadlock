@@ -60,7 +60,7 @@ This is the first release with a ready-to-run bundle. A server that runs an earl
    pm2 save
    ```
 
-6. Check `pm2 logs possydeadlock` for `Ready!`. `npm run deploy` already upgraded the database, so its log showed the `DB: applied migration N` lines.
+6. Check `pm2 logs possydeadlock` for `Ready!`. `npm run deploy` already upgraded the database, so its log showed the `DB: applied migration N` lines. The first official news check marks the current official posts as seen without posting them, so it's normal that nothing is posted right away.
 
 To go back: `pm2 delete possydeadlock`, then in `~/PossyDeadlock-old` run `npm run deploy` and `pm2 start ecosystem.config.cjs`, then `pm2 save`. The old folder still has its own database, from before the switch.
 

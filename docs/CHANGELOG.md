@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/heroes` commands and hero name autocomplete now read hero data from memory instead of querying the database on every call.
 - The bot refuses to start on a database from a newer version, for example after going back to an older release. Restore the backup taken before the update, or update the bot again.
 - `npm run deploy` now registers the slash commands from the built code, so in a git checkout it needs `npm run build` first.
+- Official news and patch notes now arrive within a few minutes of Valve posting them, instead of up to an hour later. They come from Steam's RSS feed, checked every 2 minutes. Third-party articles in `all` mode still come from the Steam News API, now checked every 15 minutes. Adds the `fast-xml-parser` dependency.
+- The first check after upgrading marks the current official posts as seen without posting them, so they aren't posted again.
+- Official posts have "Steam announcement" as their footer instead of the author's name, since the RSS feed has no author.
+- `/news set-channel` also skips the official posts already in the RSS feed, and `/news last-post` shows the newest official post from the RSS feed, or in `all` mode the newer of that and the newest third-party article.
 
 ### Fixed
 
@@ -42,6 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Choosing `@everyone` as the ping role now pings with `@everyone` instead of showing `@@everyone` in news posts and `/news config`. `/news set-ping-role` refuses `@everyone` when the bot is missing the Mention Everyone permission in the news channel, and `/news config` lists it as missing.
 - Old news is no longer posted again after a restart. When news was quiet, a post older than 30 days could still be in Steam's latest posts, and its record of being posted was cleared on startup, so it was posted again with role pings. Records are now only cleared once their post has left the feed.
 - `zod` is now a production dependency — it was listed as a dev dependency despite being used at runtime, so deploying with `npm ci --omit=dev` would crash the bot on startup
+- When several news posts are new at once, for example after the bot was offline, they're now posted oldest first instead of newest first.
+- Steam News API requests now time out after 15 seconds, so a stalled request no longer stops news from being posted.
 
 ### Security
 
