@@ -80,6 +80,12 @@ export const runInTransaction = <T>(fn: () => T): T => {
     }
 };
 
+// Closing moves the WAL file's changes into the main database file. Safe to call twice, for
+// a second shutdown signal while the first is still running.
+export const closeDatabase = (): void => {
+    if (db.isOpen) db.close();
+};
+
 export const getNewsChannel = (guildId: string): string | null => {
     const stmt = db.prepare('SELECT channel_id FROM config WHERE guild_id = ?');
     const row = stmt.get(guildId) as { channel_id: string } | undefined;

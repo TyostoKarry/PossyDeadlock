@@ -1,6 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { exitOnCrash } from '../src/shutdown.js';
+import cron from 'node-cron';
+import type { Client } from 'discord.js';
+import { getNewsChannel } from '../src/db/database.js';
+import { exitOnCrash, shutdown } from '../src/shutdown.js';
 import { captureConsole } from './helpers/console.js';
 
 describe('exitOnCrash', () => {
@@ -29,5 +32,42 @@ describe('exitOnCrash', () => {
             exit.mock.calls.map((call) => call.arguments),
             [[1]],
         );
+    });
+});
+
+// Whether the database still answers queries.
+const databaseState = (): string => {
+    try {
+        getNewsChannel('guild-1');
+        return 'open';
+    } catch {
+        return 'closed';
+    }
+};
+
+describe('shutdown', () => {
+    it('stops the jobs, destroys the client and closes the database, then exits with 0', async (t) => {
+        const output = captureConsole(t);
+        const steps: string[] = [];
+        t.mock.method(cron, 'shutdown', async () => {
+            steps.push(`stop jobs, database ${databaseState()}`);
+        });
+        const client = {
+            destroy: async () => {
+                steps.push(`destroy client, database ${databaseState()}`);
+            },
+        } as unknown as Client;
+        t.mock.method(process, 'exit', (code?: number | string | null): never => {
+            steps.push(`exit ${String(code)}, database ${databaseState()}`);
+            return undefined as never;
+        });
+
+        await shutdown(client, 'SIGTERM');
+        assert.deepEqual(steps, [
+            'stop jobs, database open',
+            'destroy client, database open',
+            'exit 0, database closed',
+        ]);
+        assert.match(output.log[0] ?? '', /Received SIGTERM, shutting down gracefully/);
     });
 });
