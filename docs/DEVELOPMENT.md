@@ -166,6 +166,7 @@ src/
   index.ts            — bot entry point
   interactions.ts     — routes interactions to commands, replies when a command fails
   shutdown.ts         — clean shutdown on SIGTERM/SIGINT, and logging crashes before exiting
+  guildCleanup.ts     — deletes a server's news settings and seen posts when the bot leaves it
   deploy.ts           — slash command registration script
 test/                 — tests, mirroring src/ (see Testing)
   fixtures/           — saved real responses, such as Steam's RSS feed
@@ -208,6 +209,8 @@ News comes from two sources, each polled by its own job in `src/jobs/newsPoller.
 Both polls post through `postNewsToGuilds` in `src/jobs/postNews.ts`: oldest first, to each server's news channel, with up to 10 servers at a time. Each poll skips a run while its previous one is still going.
 
 `seen_posts` tracks posted news per server and source (`steam-rss` or `steam-api`), since the two sources use different IDs for the same post. Each poll prunes only its own source's rows. A server that has seen News API posts but no RSS posts used the bot before official news came from RSS, so its first RSS poll marks the current official posts as seen instead of posting them. A server with no seen posts at all, such as after `npm run clear-seen`, gets them posted. At startup the official poll runs before the third-party one, so third-party rows can't make a server look like it came from before RSS.
+
+When the bot is removed from a server, `src/guildCleanup.ts` deletes the server's `config` and `seen_posts` rows on `GuildDelete`. Removals while the bot is offline send no event, so on startup it also deletes the data of every stored server that isn't in `client.guilds.cache`. Servers that are unavailable during a Discord outage stay in the cache and keep their data. `steam_links` is left alone, since links belong to users rather than servers.
 
 ## Backups
 

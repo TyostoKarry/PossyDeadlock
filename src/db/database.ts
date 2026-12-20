@@ -148,6 +148,24 @@ export const markPostSeen = (guildId: string, source: NewsSource, postId: string
     );
 };
 
+// Deletes everything stored for a server: its news settings and seen posts. Steam links belong
+// to users, not servers, so they're kept.
+export const deleteGuildData = (guildId: string): void => {
+    runInTransaction(() => {
+        db.prepare('DELETE FROM config WHERE guild_id = ?').run(guildId);
+        db.prepare('DELETE FROM seen_posts WHERE guild_id = ?').run(guildId);
+    });
+};
+
+// Every server with news settings or seen posts. Both tables, since /news set-channel marks
+// posts as seen before it saves the channel.
+export const getStoredGuildIds = (): string[] =>
+    (
+        db.prepare('SELECT guild_id FROM config UNION SELECT guild_id FROM seen_posts').all() as {
+            guild_id: string;
+        }[]
+    ).map((row) => row.guild_id);
+
 // Tables refilled from the API every day, child tables first.
 const REGENERATED_TABLES = ['hero_matchups', 'hero_synergies', 'heroes'] as const;
 

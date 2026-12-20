@@ -10,6 +10,7 @@ import {
     backupFilePrefix,
     clearHeroData,
     clearNewsChannel,
+    deleteGuildData,
     deleteSteamLink,
     getAllHeroes,
     getHeroById,
@@ -22,6 +23,7 @@ import {
     getPingRole,
     getRandomHero,
     getSteamLink,
+    getStoredGuildIds,
     hasSeenPosts,
     isPostSeen,
     markPostSeen,
@@ -111,6 +113,58 @@ describe('seen posts', () => {
         markPostSeen('guild-c', 'steam-api', 'post-1');
         assert.doesNotThrow(() => markPostSeen('guild-c', 'steam-api', 'post-1'));
         assert.equal(isPostSeen('guild-c', 'steam-api', 'post-1'), true);
+    });
+});
+
+describe('deleteGuildData', () => {
+    it("deletes a server's settings and seen posts and keeps other servers'", () => {
+        setNewsChannel('guild-removed', 'channel-1');
+        setNewsMode('guild-removed', 'all');
+        setPingRole('guild-removed', 'role-1');
+        markPostSeen('guild-removed', 'steam-rss', 'post-1');
+        markPostSeen('guild-removed', 'steam-api', 'post-2');
+        setNewsChannel('guild-kept', 'channel-2');
+        markPostSeen('guild-kept', 'steam-rss', 'post-1');
+
+        deleteGuildData('guild-removed');
+
+        assert.equal(getNewsChannel('guild-removed'), null);
+        assert.equal(getNewsMode('guild-removed'), 'official');
+        assert.equal(getPingRole('guild-removed'), null);
+        assert.equal(hasSeenPosts('guild-removed', 'steam-rss'), false);
+        assert.equal(hasSeenPosts('guild-removed', 'steam-api'), false);
+        assert.equal(getNewsChannel('guild-kept'), 'channel-2');
+        assert.equal(isPostSeen('guild-kept', 'steam-rss', 'post-1'), true);
+    });
+
+    it('keeps Steam links', () => {
+        addSteamLink('user-delete-guild', 12345);
+        setNewsChannel('guild-removed-2', 'channel-1');
+
+        deleteGuildData('guild-removed-2');
+
+        assert.equal(getSteamLink('user-delete-guild'), 12345);
+    });
+});
+
+describe('getStoredGuildIds', () => {
+    it('lists servers with settings or only seen posts, each once', () => {
+        setNewsChannel('guild-stored-config', 'channel-1');
+        markPostSeen('guild-stored-config', 'steam-rss', 'post-1');
+        markPostSeen('guild-stored-seen-only', 'steam-rss', 'post-1');
+
+        const ids = getStoredGuildIds();
+        assert.equal(ids.filter((id) => id === 'guild-stored-config').length, 1);
+        assert.ok(ids.includes('guild-stored-seen-only'));
+    });
+
+    it('no longer lists a server whose data was deleted', () => {
+        setNewsChannel('guild-stored-deleted', 'channel-1');
+        markPostSeen('guild-stored-deleted', 'steam-rss', 'post-1');
+
+        deleteGuildData('guild-stored-deleted');
+
+        assert.ok(!getStoredGuildIds().includes('guild-stored-deleted'));
     });
 });
 
