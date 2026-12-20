@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/news set-channel` also skips the official posts already in the RSS feed, and `/news last-post` shows the newest official post from the RSS feed, or in `all` mode the newer of that and the newest third-party article.
 - Stopping or restarting the bot now shuts it down cleanly: it stops its scheduled jobs, disconnects from Discord and closes the database, so recent writes are moved from `database.sqlite-wal` into `database.sqlite`.
 - Error logs now include the stack trace, showing where the error happened, and errors that aren't standard error objects are logged instead of left out.
+- When the bot is removed from a server, it deletes that server's news settings and seen posts. Servers it was removed from while offline are cleaned up on the next start, including the first start after upgrading. If the bot is invited back, it starts fresh: the old news channel and ping role are gone, and `/news set-channel` skips the posts already in the feeds again. Steam links are kept, since they belong to users, not servers.
 
 ### Fixed
 
