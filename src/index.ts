@@ -4,7 +4,7 @@ import { handleInteraction } from './interactions.js';
 import { logger } from './utils/logger.js';
 import { REJECT_ON_RATE_LIMIT } from './utils/rateLimits.js';
 import { exitOnCrash, shutdown } from './shutdown.js';
-import { handleGuildDelete } from './guildCleanup.js';
+import { handleGuildDelete, removeDataForLeftGuilds } from './guildCleanup.js';
 
 const client = new Client({
     intents: [GatewayIntentBits.Guilds],
@@ -23,6 +23,7 @@ client.on(Events.GuildDelete, handleGuildDelete);
 
 client.once(Events.ClientReady, async (readyClient) => {
     logger.info(`Ready! Logged in as ${readyClient.user.tag} [${process.env.ENVIRONMENT}]`);
+    removeDataForLeftGuilds(readyClient);
 
     const { startNewsPollers } = await import('./jobs/newsPoller.js');
     void startNewsPollers(readyClient);
