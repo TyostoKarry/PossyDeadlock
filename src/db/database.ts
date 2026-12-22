@@ -148,22 +148,27 @@ export const markPostSeen = (guildId: string, source: NewsSource, postId: string
     );
 };
 
-// Deletes everything stored for a server: its news settings and seen posts. Steam links belong
-// to users, not servers, so they're kept.
+// Deletes everything stored for a server: its news settings, seen posts and who is listed in
+// /steam list-linked there. Steam links belong to users, not servers, so they're kept.
 export const deleteGuildData = (guildId: string): void => {
     runInTransaction(() => {
         db.prepare('DELETE FROM config WHERE guild_id = ?').run(guildId);
         db.prepare('DELETE FROM seen_posts WHERE guild_id = ?').run(guildId);
+        db.prepare('DELETE FROM steam_link_guilds WHERE guild_id = ?').run(guildId);
     });
 };
 
-// Every server with news settings or seen posts. Both tables, since /news set-channel marks
-// posts as seen before it saves the channel.
+// Every server with stored data. Seen posts too, since /news set-channel marks posts as seen
+// before it saves the channel.
 export const getStoredGuildIds = (): string[] =>
     (
-        db.prepare('SELECT guild_id FROM config UNION SELECT guild_id FROM seen_posts').all() as {
-            guild_id: string;
-        }[]
+        db
+            .prepare(
+                `SELECT guild_id FROM config
+            UNION SELECT guild_id FROM seen_posts
+            UNION SELECT guild_id FROM steam_link_guilds`,
+            )
+            .all() as { guild_id: string }[]
     ).map((row) => row.guild_id);
 
 // Tables refilled from the API every day, child tables first.
@@ -336,11 +341,38 @@ export const addSteamLink = (discordUserId: string, steamAccountId: number): voi
 };
 
 export const deleteSteamLink = (discordUserId: string): boolean =>
-    Number(
-        db.prepare('DELETE FROM steam_links WHERE discord_user_id = ?').run(discordUserId).changes,
-    ) > 0;
+    runInTransaction(() => {
+        db.prepare('DELETE FROM steam_link_guilds WHERE discord_user_id = ?').run(discordUserId);
+        return (
+            Number(
+                db.prepare('DELETE FROM steam_links WHERE discord_user_id = ?').run(discordUserId)
+                    .changes,
+            ) > 0
+        );
+    });
 
 export const getLinkedDiscordUserIds = (): string[] =>
     (
         db.prepare('SELECT discord_user_id FROM steam_links').all() as { discord_user_id: string }[]
     ).map((row) => row.discord_user_id);
+
+export const addSteamLinkGuild = (discordUserId: string, guildId: string): void => {
+    db.prepare(
+        `INSERT OR IGNORE INTO steam_link_guilds (discord_user_id, guild_id)
+         SELECT discord_user_id, ? FROM steam_links WHERE discord_user_id = ?`,
+    ).run(guildId, discordUserId);
+};
+
+export const getSteamLinkGuildUserIds = (guildId: string): string[] =>
+    (
+        db
+            .prepare('SELECT discord_user_id FROM steam_link_guilds WHERE guild_id = ?')
+            .all(guildId) as { discord_user_id: string }[]
+    ).map((row) => row.discord_user_id);
+
+export const deleteSteamLinkGuilds = (guildId: string, discordUserIds: readonly string[]): void => {
+    db.prepare(
+        `DELETE FROM steam_link_guilds
+         WHERE guild_id = ? AND discord_user_id IN (SELECT value FROM json_each(?))`,
+    ).run(guildId, JSON.stringify(discordUserIds));
+};

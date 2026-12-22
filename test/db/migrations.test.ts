@@ -31,6 +31,7 @@ describe('migrations', () => {
             'hero_synergies',
             'heroes',
             'seen_posts',
+            'steam_link_guilds',
             'steam_links',
         ]);
         assert.ok(columnNames(db, 'heroes').includes('hero_type'));
@@ -41,6 +42,7 @@ describe('migrations', () => {
             'post_id',
             'seen_at',
         ]);
+        assert.deepEqual(columnNames(db, 'steam_link_guilds'), ['discord_user_id', 'guild_id']);
     });
 
     it('log each migration as it is applied', (t) => {
