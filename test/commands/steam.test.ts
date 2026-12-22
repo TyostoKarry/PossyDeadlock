@@ -7,6 +7,7 @@ import {
     deleteSteamLink,
     getLinkedDiscordUserIds,
     getSteamLink,
+    getSteamLinkGuildUserIds,
 } from '../../src/db/database.js';
 import { captureConsole } from '../helpers/console.js';
 import { chatInput, embedOf, onlyResponse, payloadOf } from '../helpers/interactions.js';
@@ -45,7 +46,7 @@ const guildWith = (members: FakeMember[]): { guild: unknown; requests: string[][
 const run = async (
     subcommand: string,
     userId: string,
-    options: { strings?: Record<string, string>; guild?: unknown } = {},
+    options: { strings?: Record<string, string>; guild?: unknown; guildId?: string } = {},
 ): Promise<CommandResponse[]> => {
     const { interaction, responses } = chatInput({
         commandName: 'steam',
@@ -66,6 +67,51 @@ const privateReply = (responses: CommandResponse[]): CommandResponse => {
 describe('/steam', () => {
     it('can only be used in servers', () => {
         assert.deepEqual(steam.data.toJSON().contexts, [InteractionContextType.Guild]);
+    });
+});
+
+describe('/steam listing', () => {
+    it('lists a user in the server where they link', async (t) => {
+        captureConsole(t);
+        const user = newUser();
+        await run('link', user, { strings: { steam: STEAM_ID_64 }, guildId: 'guild-link' });
+
+        assert.ok(getSteamLinkGuildUserIds('guild-link').includes(user));
+    });
+
+    it('lists a linked user in a server where they use another subcommand', async (t) => {
+        captureConsole(t);
+        const user = newUser();
+        addSteamLink(user, ACCOUNT_ID);
+        await run('show', user, { guildId: 'guild-show' });
+
+        assert.ok(getSteamLinkGuildUserIds('guild-show').includes(user));
+    });
+
+    it('lists a linked user who runs link again in a new server', async (t) => {
+        captureConsole(t);
+        const user = newUser();
+        addSteamLink(user, ACCOUNT_ID);
+        await run('link', user, { strings: { steam: STEAM_ID_64 }, guildId: 'guild-relink' });
+
+        assert.ok(getSteamLinkGuildUserIds('guild-relink').includes(user));
+    });
+
+    it('does not list a user without a link', async (t) => {
+        captureConsole(t);
+        const user = newUser();
+        await run('show', user, { guildId: 'guild-unlinked' });
+
+        assert.ok(!getSteamLinkGuildUserIds('guild-unlinked').includes(user));
+    });
+
+    it('does not list a user again after unlink', async (t) => {
+        captureConsole(t);
+        const user = newUser();
+        addSteamLink(user, ACCOUNT_ID);
+        await run('unlink', user, { guildId: 'guild-unlink' });
+
+        assert.ok(!getSteamLinkGuildUserIds('guild-unlink').includes(user));
     });
 });
 

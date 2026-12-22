@@ -1,5 +1,5 @@
 import { MessageFlags, type ChatInputCommandInteraction } from 'discord.js';
-import { addSteamLink, getSteamLink } from '../../db/database.js';
+import { addSteamLink, addSteamLinkGuild, getSteamLink } from '../../db/database.js';
 import { buildSteamProfileUrl, isVanityUrl, parseSteamAccountId } from '../../utils/steamId.js';
 import { logger } from '../../utils/logger.js';
 
@@ -26,6 +26,7 @@ export const handleLink = async (interaction: ChatInputCommandInteraction): Prom
     }
 
     addSteamLink(interaction.user.id, accountId);
+    addSteamLinkGuild(interaction.user.id, interaction.guildId!);
     logger.info(
         `[${interaction.guildId}] ${interaction.user.tag} linked Steam account ${accountId}`,
     );
