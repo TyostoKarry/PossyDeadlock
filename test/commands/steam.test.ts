@@ -4,8 +4,7 @@ import { InteractionContextType, MessageFlags } from 'discord.js';
 import steam from '../../src/commands/steam/index.js';
 import {
     addSteamLink,
-    deleteSteamLink,
-    getLinkedDiscordUserIds,
+    addSteamLinkGuild,
     getSteamLink,
     getSteamLinkGuildUserIds,
 } from '../../src/db/database.js';
@@ -196,10 +195,12 @@ describe('/steam show', () => {
 });
 
 describe('/steam list-linked', () => {
-    // Starts each test with no links, then links the given users.
-    const resetLinks = (...users: string[]): void => {
-        for (const user of getLinkedDiscordUserIds()) deleteSteamLink(user);
-        for (const user of users) addSteamLink(user, 1);
+    // Links the given users if they aren't yet, and lists them in the server.
+    const listIn = (guildId: string, ...users: string[]): void => {
+        for (const user of users) {
+            if (getSteamLink(user) === null) addSteamLink(user, 1);
+            addSteamLinkGuild(user, guildId);
+        }
     };
 
     const listedReply = (responses: CommandResponse[]): CommandResponse => {
@@ -211,26 +212,46 @@ describe('/steam list-linked', () => {
         return responses[1] as CommandResponse;
     };
 
-    it('lists only members of this server, sorted by display name', async (t) => {
+    it('lists only members listed in this server, sorted by display name', async (t) => {
         captureConsole(t);
         // IDs sort the other way round, so sorting by ID would give the wrong order.
-        resetLinks('u-1', 'u-2', 'u-elsewhere');
-        const { guild } = guildWith([
+        listIn('guild-list', 'u-1', 'u-2');
+        // A member who linked, but never used /steam in this server.
+        listIn('guild-list-other', 'u-elsewhere');
+        const { guild, requests } = guildWith([
             { id: 'u-1', displayName: 'Zed' },
             { id: 'u-2', displayName: 'amy' },
+            { id: 'u-elsewhere', displayName: 'Bob' },
         ]);
-        const embed = embedOf(listedReply(await run('list-linked', 'u-2', { guild })));
+
+        const embed = embedOf(
+            listedReply(await run('list-linked', 'u-2', { guild, guildId: 'guild-list' })),
+        );
         assert.equal(embed.description, '<@u-2>\n<@u-1>');
         assert.equal(embed.footer?.text, '2 linked in this server');
+        assert.deepEqual(requests.flat().sort(), ['u-1', 'u-2']);
+    });
+
+    it('stops listing users who left the server and keeps their links', async (t) => {
+        captureConsole(t);
+        listIn('guild-left', 'u-stays', 'u-left');
+        const { guild } = guildWith([{ id: 'u-stays', displayName: 'Stays' }]);
+
+        await run('list-linked', 'u-stays', { guild, guildId: 'guild-left' });
+
+        assert.deepEqual(getSteamLinkGuildUserIds('guild-left'), ['u-stays']);
+        assert.equal(getSteamLink('u-left'), 1);
     });
 
     it('fetches members in chunks of 100 and lists at most 100', async (t) => {
         captureConsole(t);
         const users = Array.from({ length: 150 }, (_, i) => `bulk-${String(i).padStart(3, '0')}`);
-        resetLinks(...users);
+        listIn('guild-bulk', ...users);
         const { guild, requests } = guildWith(users.map((id) => ({ id, displayName: id })));
 
-        const embed = embedOf(listedReply(await run('list-linked', 'bulk-000', { guild })));
+        const embed = embedOf(
+            listedReply(await run('list-linked', 'bulk-000', { guild, guildId: 'guild-bulk' })),
+        );
         assert.deepEqual(
             requests.map((ids) => ids.length),
             [100, 50],
@@ -241,18 +262,21 @@ describe('/steam list-linked', () => {
         assert.equal(embed.footer?.text, '150 linked in this server');
     });
 
-    it('says when nobody in the server has linked', async (t) => {
+    it('says when nobody is listed in the server', async (t) => {
         captureConsole(t);
-        resetLinks('u-elsewhere');
-        const { guild } = guildWith([]);
-        const embed = embedOf(listedReply(await run('list-linked', 'u-1', { guild })));
-        assert.match(embed.description ?? '', /^Nobody in this server has linked/);
+        const { guild, requests } = guildWith([]);
+
+        const embed = embedOf(
+            listedReply(await run('list-linked', newUser(), { guild, guildId: 'guild-empty' })),
+        );
+        assert.match(embed.description ?? '', /^Nobody is listed in this server yet/);
         assert.equal(embed.footer?.text, '0 linked in this server');
+        assert.deepEqual(requests, []);
     });
 
-    it('says when members can not be fetched', async (t) => {
+    it('says when members can not be fetched, and keeps everyone listed', async (t) => {
         const output = captureConsole(t);
-        resetLinks('u-1');
+        listIn('guild-fail', 'u-1');
         const guild = {
             members: {
                 fetch: async (): Promise<never> => {
@@ -260,8 +284,12 @@ describe('/steam list-linked', () => {
                 },
             },
         };
-        const reply = listedReply(await run('list-linked', 'u-1', { guild }));
+
+        const reply = listedReply(
+            await run('list-linked', 'u-1', { guild, guildId: 'guild-fail' }),
+        );
         assert.equal(payloadOf(reply).content, 'Failed to list linked accounts.');
         assert.match(output.error[0] ?? '', /Failed to list linked Steam accounts/);
+        assert.deepEqual(getSteamLinkGuildUserIds('guild-fail'), ['u-1']);
     });
 });

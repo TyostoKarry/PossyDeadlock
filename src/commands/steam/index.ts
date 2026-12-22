@@ -36,7 +36,9 @@ export default {
         .addSubcommand((sub) =>
             sub
                 .setName('list-linked')
-                .setDescription('List members of this server who have linked a Steam account'),
+                .setDescription(
+                    'List members who have linked a Steam account and used /steam in this server',
+                ),
         ),
 
     execute: async (interaction: ChatInputCommandInteraction): Promise<void> => {

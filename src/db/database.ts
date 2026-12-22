@@ -351,11 +351,6 @@ export const deleteSteamLink = (discordUserId: string): boolean =>
         );
     });
 
-export const getLinkedDiscordUserIds = (): string[] =>
-    (
-        db.prepare('SELECT discord_user_id FROM steam_links').all() as { discord_user_id: string }[]
-    ).map((row) => row.discord_user_id);
-
 export const addSteamLinkGuild = (discordUserId: string, guildId: string): void => {
     db.prepare(
         `INSERT OR IGNORE INTO steam_link_guilds (discord_user_id, guild_id)

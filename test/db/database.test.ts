@@ -19,7 +19,6 @@ import {
     getHeroByName,
     getHeroMatchups,
     getHeroSynergies,
-    getLinkedDiscordUserIds,
     getNewsChannel,
     getNewsMode,
     getPingRole,
@@ -216,13 +215,6 @@ describe('Steam links', () => {
         assert.equal(deleteSteamLink('user-5'), true);
         assert.equal(getSteamLink('user-5'), null);
         assert.equal(deleteSteamLink('user-5'), false);
-    });
-
-    it('list every linked user', () => {
-        addSteamLink('user-6', 6);
-        const linked = getLinkedDiscordUserIds();
-        assert.ok(linked.includes('user-6'));
-        assert.ok(!linked.includes('user-5'));
     });
 });
 
