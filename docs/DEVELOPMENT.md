@@ -141,6 +141,7 @@ src/
       004_seen_posts_per_guild.ts — tracks seen posts per server
       005_steam_links.ts          — Discord user to Steam account links
       006_seen_posts_source.ts    — tracks seen posts per news source
+      007_steam_link_guilds.ts    — servers each linked user is listed in
       index.ts                    — ordered list of migrations
   jobs/
     backupJob.ts      — cron job for automatic database backups (daily at 05:00)
@@ -166,7 +167,7 @@ src/
   index.ts            — bot entry point
   interactions.ts     — routes interactions to commands, replies when a command fails
   shutdown.ts         — clean shutdown on SIGTERM/SIGINT, and logging crashes before exiting
-  guildCleanup.ts     — deletes a server's news settings and seen posts when the bot leaves it
+  guildCleanup.ts     — deletes a server's stored data when the bot leaves it
   deploy.ts           — slash command registration script
 test/                 — tests, mirroring src/ (see Testing)
   fixtures/           — saved real responses, such as Steam's RSS feed
@@ -210,7 +211,9 @@ Both polls post through `postNewsToGuilds` in `src/jobs/postNews.ts`: oldest fir
 
 `seen_posts` tracks posted news per server and source (`steam-rss` or `steam-api`), since the two sources use different IDs for the same post. Each poll prunes only its own source's rows. A server that has seen News API posts but no RSS posts used the bot before official news came from RSS, so its first RSS poll marks the current official posts as seen instead of posting them. A server with no seen posts at all, such as after `npm run clear-seen`, gets them posted. At startup the official poll runs before the third-party one, so third-party rows can't make a server look like it came from before RSS.
 
-When the bot is removed from a server, `src/guildCleanup.ts` deletes the server's `config` and `seen_posts` rows on `GuildDelete`. Removals while the bot is offline send no event, so on startup it also deletes the data of every stored server that isn't in `client.guilds.cache`. Servers that are unavailable during a Discord outage stay in the cache and keep their data. `steam_links` is left alone, since links belong to users rather than servers.
+When the bot is removed from a server, `src/guildCleanup.ts` deletes the server's `config`, `seen_posts` and `steam_link_guilds` rows on `GuildDelete`. Removals while the bot is offline send no event, so on startup it also deletes the data of every stored server that isn't in `client.guilds.cache`. Servers that are unavailable during a Discord outage stay in the cache and keep their data. `steam_links` is left alone, since links belong to users rather than servers.
+
+`steam_link_guilds` records which servers each linked user is listed in for `/steam list-linked`, one row per user and server. Any `/steam` subcommand except `unlink` adds the row for that server, which is how a user agrees to be listed there. `list-linked` asks Discord only about the server's own rows, so its cost depends on the server rather than the whole bot, and it deletes the rows of users it doesn't find. Without the privileged `GuildMembers` intent the bot gets no event when a member leaves, so this is the only place that notices. `unlink` deletes the link and all its rows.
 
 ## Backups
 
