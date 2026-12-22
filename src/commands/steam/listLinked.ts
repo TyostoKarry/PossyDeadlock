@@ -39,7 +39,7 @@ export const handleListLinked = async (interaction: ChatInputCommandInteraction)
             .setColor(0x00b4d8)
             .setDescription(
                 listedMembers.length === 0
-                    ? 'Nobody is listed in this server yet. Members who have linked a Steam account appear here after using `/steam` in this server.'
+                    ? 'Nobody is listed in this server yet. Use `/steam link` here to link your Steam account and appear in this list.'
                     : listedMembers.join('\n') +
                           (remainingMembers > 0 ? `\n…and ${remainingMembers} more` : ''),
             )

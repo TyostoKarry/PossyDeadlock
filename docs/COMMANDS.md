@@ -207,6 +207,6 @@ No options.
 
 ## `/steam list-linked`
 
-List the members of this server who have linked a Steam account, shown as mentions (nobody is pinged). Steam IDs aren't shown. Links are per Discord account, not per server. A member is listed in a server after using any `/steam` command there, such as `link` or `show`, and stops being listed when they leave it. Shows up to 100 members.
+List the members of this server who have linked a Steam account, shown as mentions (nobody is pinged). Steam IDs aren't shown. Links are per Discord account, not per server. A member is listed after using `/steam link` in this server. If you linked in another server, run `/steam link` here too: it keeps your existing link and lists you. Any other `/steam` command here, such as `show`, also lists you. You stop being listed when you leave the server. Shows up to 100 members.
 
 No options.
