@@ -4,6 +4,7 @@ import { sql as migration003 } from './003_hero_type_complexity.js';
 import { sql as migration004 } from './004_seen_posts_per_guild.js';
 import { sql as migration005 } from './005_steam_links.js';
 import { sql as migration006 } from './006_seen_posts_source.js';
+import { sql as migration007 } from './007_steam_link_guilds.js';
 
 export const migrations: string[] = [
     migration001,
@@ -12,4 +13,5 @@ export const migrations: string[] = [
     migration004,
     migration005,
     migration006,
+    migration007,
 ];

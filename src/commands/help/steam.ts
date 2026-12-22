@@ -22,6 +22,6 @@ export const buildSteamHelpEmbed = (): EmbedBuilder =>
             },
             {
                 name: '/steam list-linked',
-                value: 'List members of this server who have linked a Steam account.',
+                value: 'List members of this server who have used `/steam link` here.',
             },
         );

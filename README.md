@@ -62,7 +62,7 @@ Available to everyone. Replies are only visible to you.
 | `/steam link <steam>` | Link your Steam account by account ID, SteamID64, or profile link. |
 | `/steam unlink` | Remove your linked Steam account. |
 | `/steam show` | Show your linked Steam account. |
-| `/steam list-linked` | List members of this server who have linked a Steam account. |
+| `/steam list-linked` | List members of this server who have used `/steam link` here. |
 
 Commands with a `[visibility]` option reply privately by default. Add `visibility:Public` to post the reply in the channel for everyone.
 

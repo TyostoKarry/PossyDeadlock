@@ -180,7 +180,7 @@ Custom profile URLs (`steamcommunity.com/id/…`) aren't supported. You can find
 
 If you're already linked, the command refuses and asks you to run `/steam unlink` first.
 
-Other members can see that you've linked an account with `/steam list-linked`. Your Steam ID isn't shown there.
+Other members of this server can see that you've linked an account with `/steam list-linked`. Your Steam ID isn't shown there.
 
 **Examples:**
 - `/steam link 52079950` — links by account ID
@@ -191,7 +191,7 @@ Other members can see that you've linked an account with `/steam list-linked`. Y
 
 ## `/steam unlink`
 
-Remove your linked Steam account. The link is deleted completely.
+Remove your linked Steam account. The link is deleted completely, and you're no longer listed in any server's `/steam list-linked`.
 
 No options.
 
@@ -207,6 +207,6 @@ No options.
 
 ## `/steam list-linked`
 
-List the members of this server who have linked a Steam account, shown as mentions (nobody is pinged). Steam IDs aren't shown. Links are per Discord account, not per server, but only members of the current server are listed. Shows up to 100 members.
+List the members of this server who have linked a Steam account, shown as mentions (nobody is pinged). Steam IDs aren't shown. Links are per Discord account, not per server. A member is listed after using `/steam link` in this server. If you linked in another server, run `/steam link` here too: it keeps your existing link and lists you. Any other `/steam` command here, such as `show`, also lists you. You stop being listed when you leave the server. Shows up to 100 members.
 
 No options.

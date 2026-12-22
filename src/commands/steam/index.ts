@@ -7,6 +7,7 @@ import { handleLink } from './link.js';
 import { handleUnlink } from './unlink.js';
 import { handleShow } from './show.js';
 import { handleListLinked } from './listLinked.js';
+import { addSteamLinkGuild } from '../../db/database.js';
 
 export default {
     data: new SlashCommandBuilder()
@@ -35,11 +36,15 @@ export default {
         .addSubcommand((sub) =>
             sub
                 .setName('list-linked')
-                .setDescription('List members of this server who have linked a Steam account'),
+                .setDescription('List members who have used /steam link in this server'),
         ),
 
     execute: async (interaction: ChatInputCommandInteraction): Promise<void> => {
         const sub = interaction.options.getSubcommand();
+
+        // Using /steam in a server is how a linked user agrees to be listed there. Before the
+        // subcommand runs, so list-linked includes the user running it.
+        if (sub !== 'unlink') addSteamLinkGuild(interaction.user.id, interaction.guildId!);
 
         if (sub === 'link') await handleLink(interaction);
         else if (sub === 'unlink') await handleUnlink(interaction);

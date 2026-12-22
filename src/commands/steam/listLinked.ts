@@ -4,7 +4,7 @@ import {
     type ChatInputCommandInteraction,
     type GuildMember,
 } from 'discord.js';
-import { getLinkedDiscordUserIds } from '../../db/database.js';
+import { deleteSteamLinkGuilds, getSteamLinkGuildUserIds } from '../../db/database.js';
 import { logger } from '../../utils/logger.js';
 
 const FETCH_CHUNK_SIZE = 100;
@@ -14,7 +14,7 @@ export const handleListLinked = async (interaction: ChatInputCommandInteraction)
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     try {
-        const linkedIds = getLinkedDiscordUserIds();
+        const linkedIds = getSteamLinkGuildUserIds(interaction.guildId!);
         const members: GuildMember[] = [];
         for (let i = 0; i < linkedIds.length; i += FETCH_CHUNK_SIZE) {
             const fetched = await interaction.guild!.members.fetch({
@@ -22,6 +22,13 @@ export const handleListLinked = async (interaction: ChatInputCommandInteraction)
             });
             members.push(...fetched.values());
         }
+
+        // Every lookup succeeded, so listed users who weren't found have left the server.
+        const memberIds = new Set(members.map((member) => member.id));
+        deleteSteamLinkGuilds(
+            interaction.guildId!,
+            linkedIds.filter((id) => !memberIds.has(id)),
+        );
 
         members.sort((a, b) => a.displayName.localeCompare(b.displayName));
         const listedMembers = members.slice(0, MAX_LISTED).map((member) => `<@${member.id}>`);
@@ -32,7 +39,7 @@ export const handleListLinked = async (interaction: ChatInputCommandInteraction)
             .setColor(0x00b4d8)
             .setDescription(
                 listedMembers.length === 0
-                    ? 'Nobody in this server has linked a Steam account yet. Use `/steam link` to link yours.'
+                    ? 'Nobody is listed in this server yet. Use `/steam link` here to link your Steam account and appear in this list.'
                     : listedMembers.join('\n') +
                           (remainingMembers > 0 ? `\n…and ${remainingMembers} more` : ''),
             )

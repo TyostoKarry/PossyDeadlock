@@ -6,23 +6,25 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
     addSteamLink,
+    addSteamLinkGuild,
     backupDatabase,
     backupFilePrefix,
     clearHeroData,
     clearNewsChannel,
     deleteGuildData,
     deleteSteamLink,
+    deleteSteamLinkGuilds,
     getAllHeroes,
     getHeroById,
     getHeroByName,
     getHeroMatchups,
     getHeroSynergies,
-    getLinkedDiscordUserIds,
     getNewsChannel,
     getNewsMode,
     getPingRole,
     getRandomHero,
     getSteamLink,
+    getSteamLinkGuildUserIds,
     getStoredGuildIds,
     hasSeenPosts,
     isPostSeen,
@@ -145,6 +147,18 @@ describe('deleteGuildData', () => {
 
         assert.equal(getSteamLink('user-delete-guild'), 12345);
     });
+
+    it("deletes who is listed in the server and keeps the links and other servers' lists", () => {
+        addSteamLink('listed-guild-user', 1);
+        addSteamLinkGuild('listed-guild-user', 'guild-removed-3');
+        addSteamLinkGuild('listed-guild-user', 'guild-kept-3');
+
+        deleteGuildData('guild-removed-3');
+
+        assert.deepEqual(getSteamLinkGuildUserIds('guild-removed-3'), []);
+        assert.deepEqual(getSteamLinkGuildUserIds('guild-kept-3'), ['listed-guild-user']);
+        assert.equal(getSteamLink('listed-guild-user'), 1);
+    });
 });
 
 describe('getStoredGuildIds', () => {
@@ -165,6 +179,13 @@ describe('getStoredGuildIds', () => {
         deleteGuildData('guild-stored-deleted');
 
         assert.ok(!getStoredGuildIds().includes('guild-stored-deleted'));
+    });
+
+    it('lists servers that only have someone listed in /steam list-linked', () => {
+        addSteamLink('listed-stored-user', 1);
+        addSteamLinkGuild('listed-stored-user', 'guild-stored-listed-only');
+
+        assert.ok(getStoredGuildIds().includes('guild-stored-listed-only'));
     });
 });
 
@@ -195,12 +216,43 @@ describe('Steam links', () => {
         assert.equal(getSteamLink('user-5'), null);
         assert.equal(deleteSteamLink('user-5'), false);
     });
+});
 
-    it('list every linked user', () => {
-        addSteamLink('user-6', 6);
-        const linked = getLinkedDiscordUserIds();
-        assert.ok(linked.includes('user-6'));
-        assert.ok(!linked.includes('user-5'));
+describe('Steam link servers', () => {
+    it('list a linked user in a server once, however often they are added', () => {
+        addSteamLink('listed-1', 1);
+        addSteamLinkGuild('listed-1', 'guild-listed-1');
+        addSteamLinkGuild('listed-1', 'guild-listed-1');
+
+        assert.deepEqual(getSteamLinkGuildUserIds('guild-listed-1'), ['listed-1']);
+    });
+
+    it('ignore users without a link', () => {
+        addSteamLinkGuild('listed-unlinked', 'guild-listed-2');
+
+        assert.deepEqual(getSteamLinkGuildUserIds('guild-listed-2'), []);
+    });
+
+    it('delete the given users from one server only', () => {
+        addSteamLink('listed-2', 1);
+        addSteamLink('listed-3', 1);
+        addSteamLinkGuild('listed-2', 'guild-listed-3');
+        addSteamLinkGuild('listed-3', 'guild-listed-3');
+        addSteamLinkGuild('listed-2', 'guild-listed-4');
+
+        deleteSteamLinkGuilds('guild-listed-3', ['listed-2']);
+
+        assert.deepEqual(getSteamLinkGuildUserIds('guild-listed-3'), ['listed-3']);
+        assert.deepEqual(getSteamLinkGuildUserIds('guild-listed-4'), ['listed-2']);
+    });
+
+    it('are deleted with the link', () => {
+        addSteamLink('listed-4', 1);
+        addSteamLinkGuild('listed-4', 'guild-listed-5');
+
+        deleteSteamLink('listed-4');
+
+        assert.deepEqual(getSteamLinkGuildUserIds('guild-listed-5'), []);
     });
 });
 
