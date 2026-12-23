@@ -2,6 +2,7 @@ import { EmbedBuilder, MessageFlags, type ChatInputCommandInteraction } from 'di
 import { getSteamLink } from '../../db/database.js';
 import { buildSteamProfileUrl, toSteamId64 } from '../../utils/steamId.js';
 import { logger } from '../../utils/logger.js';
+import { logPrefix } from '../../utils/interactionLocation.js';
 
 export const handleShow = async (interaction: ChatInputCommandInteraction): Promise<void> => {
     const accountId = getSteamLink(interaction.user.id);
@@ -22,6 +23,6 @@ export const handleShow = async (interaction: ChatInputCommandInteraction): Prom
             { name: 'SteamID64', value: `\`${toSteamId64(accountId)}\``, inline: true },
         );
 
-    logger.info(`[${interaction.guildId}] ${interaction.user.tag} viewed their Steam link`);
+    logger.info(`${logPrefix(interaction)} ${interaction.user.tag} viewed their Steam link`);
     await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
 };

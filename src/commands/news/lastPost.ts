@@ -6,6 +6,7 @@ import { getVisibilityFlags } from '../../utils/visibility.js';
 import { fetchOfficialNews } from '../../utils/steamRss.js';
 import { isThirdParty, officialToNewsPost, thirdPartyToNewsPost } from '../../jobs/newsSources.js';
 import { buildNewsEmbed, type NewsPost } from '../../jobs/postNews.js';
+import { logPrefix } from '../../utils/interactionLocation.js';
 
 // The newest official post, or in all mode the newest post including third-party articles.
 const fetchNewestPost = async (guildId: string): Promise<NewsPost | undefined> => {
@@ -28,7 +29,7 @@ export const handleLastPost = async (interaction: ChatInputCommandInteraction): 
         }
 
         const embed = await buildNewsEmbed(post);
-        logger.info(`[${interaction.guildId}] ${interaction.user.tag} requested last news post`);
+        logger.info(`${logPrefix(interaction)} ${interaction.user.tag} requested last news post`);
         await interaction.editReply({ embeds: [embed] });
     } catch (error) {
         logger.error('Failed to fetch last news post', error);

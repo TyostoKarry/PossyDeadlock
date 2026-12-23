@@ -9,6 +9,7 @@ import { logger } from '../../utils/logger.js';
 import { fetchDeadlockNews } from '../../utils/steamApi.js';
 import { isNewsPostChannel, missingNewsPermissions } from '../../utils/newsPermissions.js';
 import { fetchOfficialNews } from '../../utils/steamRss.js';
+import { logPrefix } from '../../utils/interactionLocation.js';
 
 const skipOfficialNews = async (guildId: string): Promise<void> => {
     try {
@@ -35,7 +36,7 @@ export const handleSetChannel = async (interaction: ChatInputCommandInteraction)
 
     if (!channel) {
         clearNewsChannel(interaction.guildId!);
-        logger.info(`[${interaction.guildId}] ${interaction.user.tag} cleared news channel`);
+        logger.info(`${logPrefix(interaction)} ${interaction.user.tag} cleared news channel`);
         await interaction.reply({
             content: 'News channel cleared — bot will no longer post Deadlock news.',
             flags: MessageFlags.Ephemeral,
@@ -71,7 +72,7 @@ export const handleSetChannel = async (interaction: ChatInputCommandInteraction)
 
     setNewsChannel(interaction.guildId!, channel.id);
     logger.info(
-        `[${interaction.guildId}] ${interaction.user.tag} set news channel to #${channel.name}`,
+        `${logPrefix(interaction)} ${interaction.user.tag} set news channel to #${channel.name}`,
     );
     await interaction.reply({
         content: `Deadlock news will now be posted in <#${channel.id}>`,

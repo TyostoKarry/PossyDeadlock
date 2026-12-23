@@ -2,6 +2,7 @@ import { MessageFlags, type ChatInputCommandInteraction } from 'discord.js';
 import { addSteamLink, addSteamLinkGuild, getSteamLink } from '../../db/database.js';
 import { buildSteamProfileUrl, isVanityUrl, parseSteamAccountId } from '../../utils/steamId.js';
 import { logger } from '../../utils/logger.js';
+import { logPrefix } from '../../utils/interactionLocation.js';
 
 export const handleLink = async (interaction: ChatInputCommandInteraction): Promise<void> => {
     const existingLink = getSteamLink(interaction.user.id);
@@ -28,7 +29,7 @@ export const handleLink = async (interaction: ChatInputCommandInteraction): Prom
     addSteamLink(interaction.user.id, accountId);
     addSteamLinkGuild(interaction.user.id, interaction.guildId!);
     logger.info(
-        `[${interaction.guildId}] ${interaction.user.tag} linked Steam account ${accountId}`,
+        `[${logPrefix(interaction)} ${interaction.user.tag} linked Steam account ${accountId}`,
     );
     await interaction.reply({
         content: `Linked to Steam account \`${accountId}\` — [profile](${buildSteamProfileUrl(accountId)}).\nOther members can see that you've linked an account with \`/steam list-linked\`.`,

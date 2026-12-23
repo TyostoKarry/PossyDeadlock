@@ -3,6 +3,7 @@ import { getNewsChannel, setPingRole } from '../../db/database.js';
 import { logger } from '../../utils/logger.js';
 import { pingRoleMention } from '../../utils/formatUtils.js';
 import { canMentionEveryone, isNewsPostChannel } from '../../utils/newsPermissions.js';
+import { logPrefix } from '../../utils/interactionLocation.js';
 
 export const handleSetPingRole = async (
     interaction: ChatInputCommandInteraction,
@@ -20,7 +21,7 @@ export const handleSetPingRole = async (
 
     if (!role) {
         setPingRole(interaction.guildId!, null);
-        logger.info(`[${interaction.guildId}] ${interaction.user.tag} cleared ping role`);
+        logger.info(`${logPrefix(interaction)} ${interaction.user.tag} cleared ping role`);
         await interaction.reply({
             content: 'Ping role cleared — no role will be pinged on new posts.',
             flags: MessageFlags.Ephemeral,
@@ -48,7 +49,7 @@ export const handleSetPingRole = async (
     }
 
     setPingRole(interaction.guildId!, role.id);
-    logger.info(`[${interaction.guildId}] ${interaction.user.tag} set ping role to @${role.name}`);
+    logger.info(`${logPrefix(interaction)} ${interaction.user.tag} set ping role to @${role.name}`);
 
     await interaction.reply({
         content: `${pingRoleMention(role.id, interaction.guildId!)} will now be pinged when new Deadlock news is posted.`,

@@ -4,6 +4,7 @@ import type { Hero, HeroMatchup } from '../../types/heroes.js';
 import { formatRelativeTime } from '../../utils/formatUtils.js';
 import { logger } from '../../utils/logger.js';
 import { getVisibilityFlags } from '../../utils/visibility.js';
+import { logPrefix } from '../../utils/interactionLocation.js';
 
 const formatComplexity = (level: number): string => '●'.repeat(level) + '○'.repeat(4 - level);
 
@@ -84,6 +85,6 @@ export const handleStats = async (interaction: ChatInputCommandInteraction): Pro
         text: `Last updated ${formatRelativeTime(hero.updated_at)} • deadlock-api.com`,
     });
 
-    logger.info(`[${interaction.guildId}] ${interaction.user.tag} viewed stats for ${hero.name}`);
+    logger.info(`${logPrefix(interaction)} ${interaction.user.tag} viewed stats for ${hero.name}`);
     await interaction.reply({ embeds: [embed], flags: getVisibilityFlags(interaction) });
 };

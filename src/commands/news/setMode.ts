@@ -1,6 +1,7 @@
 import { ChatInputCommandInteraction, MessageFlags } from 'discord.js';
 import { getNewsChannel, setNewsMode } from '../../db/database.js';
 import { logger } from '../../utils/logger.js';
+import { logPrefix } from '../../utils/interactionLocation.js';
 
 export const handleSetMode = async (interaction: ChatInputCommandInteraction): Promise<void> => {
     const channelID = getNewsChannel(interaction.guildId!);
@@ -14,7 +15,7 @@ export const handleSetMode = async (interaction: ChatInputCommandInteraction): P
 
     const mode = interaction.options.getString('mode', true);
     setNewsMode(interaction.guildId!, mode);
-    logger.info(`[${interaction.guildId}] ${interaction.user.tag} set news mode to '${mode}'`);
+    logger.info(`${logPrefix(interaction)} ${interaction.user.tag} set news mode to '${mode}'`);
 
     const label =
         mode === 'official'

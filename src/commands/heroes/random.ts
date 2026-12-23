@@ -12,6 +12,7 @@ import { formatRelativeTime } from '../../utils/formatUtils.js';
 import { getRandomHero } from '../../db/database.js';
 import { logger } from '../../utils/logger.js';
 import { getVisibilityFlags } from '../../utils/visibility.js';
+import { logPrefix } from '../../utils/interactionLocation.js';
 
 const REROLL_PREFIX = 'heroes:reroll';
 const NO_DATA_MESSAGE = 'No hero data available. Please try again later.';
@@ -53,7 +54,7 @@ export const handleRandom = async (interaction: ChatInputCommandInteraction): Pr
         return;
     }
 
-    logger.info(`[${interaction.guildId}] ${interaction.user.tag} requested a random hero`);
+    logger.info(`${logPrefix(interaction)} ${interaction.user.tag} requested a random hero`);
     await interaction.reply({
         embeds: [buildRandomEmbed(hero)],
         flags: getVisibilityFlags(interaction),

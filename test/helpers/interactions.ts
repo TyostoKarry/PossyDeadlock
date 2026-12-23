@@ -7,6 +7,7 @@ import type {
     Interaction,
     StringSelectMenuInteraction,
 } from 'discord.js';
+import type { InteractionLocation } from '../../src/utils/interactionLocation.js';
 
 type ResponseMethod = 'reply' | 'deferReply' | 'editReply' | 'followUp' | 'update' | 'respond';
 
@@ -28,6 +29,7 @@ interface FakeOptions {
     userId?: string;
     guildId?: string;
     guild?: unknown;
+    interactionLocation?: InteractionLocation;
     // Makes the given response method reject, like a Discord API error would.
     failOn?: ResponseMethod;
 }
@@ -56,7 +58,7 @@ const create = <T>(kind: Kind, options: FakeOptions): FakeInteraction<T> => {
         commandName: options.commandName ?? '',
         customId: options.customId ?? '',
         values: options.values ?? [],
-        guildId: options.guildId ?? 'guild-1',
+        guildId: options.interactionLocation === 'dm' ? null : (options.guildId ?? 'guild-1'),
         guild: options.guild ?? null,
         user: { id: options.userId ?? 'user-1', tag: 'user#0001' },
         get replied(): boolean {
@@ -66,6 +68,8 @@ const create = <T>(kind: Kind, options: FakeOptions): FakeInteraction<T> => {
             return state.deferred;
         },
         isAutocomplete: (): boolean => kind === 'autocomplete',
+        inCachedGuild: (): boolean =>
+            (options.interactionLocation ?? 'server-with-bot') === 'server-with-bot',
         isButton: (): boolean => kind === 'button',
         isStringSelectMenu: (): boolean => kind === 'selectMenu',
         isChatInputCommand: (): boolean => kind === 'chatInput',

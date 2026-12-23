@@ -6,6 +6,7 @@ import {
 } from 'discord.js';
 import { deleteSteamLinkGuilds, getSteamLinkGuildUserIds } from '../../db/database.js';
 import { logger } from '../../utils/logger.js';
+import { logPrefix } from '../../utils/interactionLocation.js';
 
 const FETCH_CHUNK_SIZE = 100;
 const MAX_LISTED = 100;
@@ -46,7 +47,7 @@ export const handleListLinked = async (interaction: ChatInputCommandInteraction)
             .setFooter({ text: `${members.length} linked in this server` });
 
         logger.info(
-            `[${interaction.guildId}] ${interaction.user.tag} listed linked Steam accounts`,
+            `${logPrefix(interaction)} ${interaction.user.tag} listed linked Steam accounts`,
         );
         await interaction.editReply({ embeds: [embed] });
     } catch (error) {

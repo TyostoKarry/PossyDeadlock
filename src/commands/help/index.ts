@@ -14,6 +14,7 @@ import { buildNewsHelpEmbed } from './news.js';
 import { buildHeroesHelpEmbed } from './heroes.js';
 import { buildDeadlockApiHelpEmbed } from './deadlockApi.js';
 import { buildSteamHelpEmbed } from './steam.js';
+import { logPrefix } from '../../utils/interactionLocation.js';
 
 const TOPIC_SELECT_ID = 'help:topic';
 
@@ -63,7 +64,7 @@ export default {
         const topic = interaction.options.getString('topic') ?? 'general';
         const embedBuilder = EMBED_BUILDERS[topic] ?? buildGeneralEmbed;
 
-        logger.info(`[${interaction.guildId}] ${interaction.user.tag} viewed help (${topic})`);
+        logger.info(`${logPrefix(interaction)} ${interaction.user.tag} viewed help (${topic})`);
         await interaction.reply({
             embeds: [embedBuilder()],
             components: [buildTopicSelectRow(topic)],

@@ -12,6 +12,7 @@ import { getAllHeroes } from '../../db/database.js';
 import { formatRelativeTime } from '../../utils/formatUtils.js';
 import { logger } from '../../utils/logger.js';
 import { getVisibilityFlags } from '../../utils/visibility.js';
+import { logPrefix } from '../../utils/interactionLocation.js';
 
 const LIST_PREFIX = 'heroes:list';
 const NO_DATA_MESSAGE = 'No hero data available. Please try again later.';
@@ -136,7 +137,7 @@ export const handleList = async (interaction: ChatInputCommandInteraction): Prom
     const totalPages = Math.ceil(getAllHeroes().length / PAGE_SIZE);
 
     logger.info(
-        `[${interaction.guildId}] ${interaction.user.tag} listed heroes sorted by ${sort} (${direction})`,
+        `${logPrefix(interaction)} ${interaction.user.tag} listed heroes sorted by ${sort} (${direction})`,
     );
     await interaction.reply({
         embeds: [buildListEmbed(sort, direction, page)],
