@@ -1,4 +1,4 @@
-import { ChatInputCommandInteraction, EmbedBuilder, MessageFlags } from 'discord.js';
+import { ChatInputCommandInteraction, EmbedBuilder } from 'discord.js';
 import { getNewsChannel, getNewsMode, getPingRole } from '../../db/database.js';
 import { logger } from '../../utils/logger.js';
 import {
@@ -7,6 +7,7 @@ import {
     missingNewsPermissions,
 } from '../../utils/newsPermissions.js';
 import { pingRoleMention } from '../../utils/formatUtils.js';
+import { getPrivateReplyFlags } from '../../utils/visibility.js';
 
 const describePermissions = (
     interaction: ChatInputCommandInteraction,
@@ -64,5 +65,5 @@ export const handleConfig = async (interaction: ChatInputCommandInteraction): Pr
         );
 
     logger.info(`[${guildId}] ${interaction.user.tag} checked news config`);
-    await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+    await interaction.reply({ embeds: [embed], flags: getPrivateReplyFlags(interaction) });
 };

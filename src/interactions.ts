@@ -1,12 +1,14 @@
-import { MessageFlags } from 'discord.js';
 import type {
     AutocompleteInteraction,
+    BaseInteraction,
     ButtonInteraction,
     ChatInputCommandInteraction,
     Interaction,
+    MessageFlags,
     StringSelectMenuInteraction,
 } from 'discord.js';
 import { logger } from './utils/logger.js';
+import { getPrivateReplyFlags } from './utils/visibility.js';
 
 export interface Command {
     data: { name: string; toJSON: () => unknown };
@@ -16,10 +18,12 @@ export interface Command {
     handleSelectMenu?: (interaction: StringSelectMenuInteraction) => Promise<void>;
 }
 
-const ERROR_REPLY = {
+const errorReply = (
+    interaction: BaseInteraction,
+): { content: string; flags: MessageFlags.Ephemeral | undefined } => ({
     content: 'There was an error while executing this command!',
-    flags: MessageFlags.Ephemeral,
-} as const;
+    flags: getPrivateReplyFlags(interaction),
+});
 
 // Buttons and select menus are routed by the command name before the first ':' in their custom ID.
 const commandForComponent = (
@@ -80,9 +84,9 @@ export const handleInteraction = async (
         // thrown from here would crash the bot, so the error reply must never throw.
         try {
             if (interaction.replied || interaction.deferred) {
-                await interaction.followUp(ERROR_REPLY);
+                await interaction.followUp(errorReply(interaction));
             } else {
-                await interaction.reply(ERROR_REPLY);
+                await interaction.reply(errorReply(interaction));
             }
         } catch (replyError) {
             logger.error('Failed to send the error reply', replyError);

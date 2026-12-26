@@ -2,7 +2,6 @@ import {
     ActionRowBuilder,
     ChatInputCommandInteraction,
     EmbedBuilder,
-    MessageFlags,
     SlashCommandBuilder,
     StringSelectMenuBuilder,
     StringSelectMenuInteraction,
@@ -15,6 +14,7 @@ import { buildHeroesHelpEmbed } from './heroes.js';
 import { buildDeadlockApiHelpEmbed } from './deadlockApi.js';
 import { buildSteamHelpEmbed } from './steam.js';
 import { logPrefix } from '../../utils/interactionLocation.js';
+import { getPrivateReplyFlags } from '../../utils/visibility.js';
 
 const TOPIC_SELECT_ID = 'help:topic';
 
@@ -68,7 +68,7 @@ export default {
         await interaction.reply({
             embeds: [embedBuilder()],
             components: [buildTopicSelectRow(topic)],
-            flags: MessageFlags.Ephemeral,
+            flags: getPrivateReplyFlags(interaction),
         });
     },
 

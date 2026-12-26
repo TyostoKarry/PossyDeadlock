@@ -11,6 +11,7 @@ import {
 import { captureConsole } from '../helpers/console.js';
 import { chatInput, embedOf, onlyResponse, payloadOf } from '../helpers/interactions.js';
 import type { CommandResponse } from '../helpers/interactions.js';
+import type { InteractionLocation } from '../../src/utils/interactionLocation.js';
 
 const ACCOUNT_ID = 22202;
 const STEAM_ID_64 = '76561197960287930';
@@ -45,7 +46,12 @@ const guildWith = (members: FakeMember[]): { guild: unknown; requests: string[][
 const run = async (
     subcommand: string,
     userId: string,
-    options: { strings?: Record<string, string>; guild?: unknown; guildId?: string } = {},
+    options: {
+        strings?: Record<string, string>;
+        guild?: unknown;
+        guildId?: string;
+        interactionLocation?: InteractionLocation;
+    } = {},
 ): Promise<CommandResponse[]> => {
     const { interaction, responses } = chatInput({
         commandName: 'steam',
@@ -191,6 +197,11 @@ describe('/steam show', () => {
             payloadOf(reply).content,
             "You don't have a linked Steam account. Use `/steam link` to link one.",
         );
+    });
+
+    it('replies with a normal message in a DM', async () => {
+        const reply = onlyResponse(await run('show', newUser(), { interactionLocation: 'dm' }));
+        assert.equal(payloadOf(reply).flags, undefined);
     });
 });
 

@@ -29,7 +29,7 @@ interface FakeOptions {
     userId?: string;
     guildId?: string;
     guild?: unknown;
-    interactionLocation?: InteractionLocation;
+    interactionLocation?: InteractionLocation | undefined;
     // Makes the given response method reject, like a Discord API error would.
     failOn?: ResponseMethod;
 }
@@ -61,6 +61,7 @@ const create = <T>(kind: Kind, options: FakeOptions): FakeInteraction<T> => {
         guildId: options.interactionLocation === 'dm' ? null : (options.guildId ?? 'guild-1'),
         guild: options.guild ?? null,
         user: { id: options.userId ?? 'user-1', tag: 'user#0001' },
+        client: { user: { username: 'PossyDeadlock' } },
         get replied(): boolean {
             return state.replied;
         },

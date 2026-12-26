@@ -1,9 +1,10 @@
-import { ChatInputCommandInteraction, MessageFlags, Role } from 'discord.js';
+import { ChatInputCommandInteraction, Role } from 'discord.js';
 import { getNewsChannel, setPingRole } from '../../db/database.js';
 import { logger } from '../../utils/logger.js';
 import { pingRoleMention } from '../../utils/formatUtils.js';
 import { canMentionEveryone, isNewsPostChannel } from '../../utils/newsPermissions.js';
 import { logPrefix } from '../../utils/interactionLocation.js';
+import { getPrivateReplyFlags } from '../../utils/visibility.js';
 
 export const handleSetPingRole = async (
     interaction: ChatInputCommandInteraction,
@@ -12,7 +13,7 @@ export const handleSetPingRole = async (
     if (!channelId) {
         await interaction.reply({
             content: 'Please set a news channel first with `/news set-channel`.',
-            flags: MessageFlags.Ephemeral,
+            flags: getPrivateReplyFlags(interaction),
         });
         return;
     }
@@ -24,7 +25,7 @@ export const handleSetPingRole = async (
         logger.info(`${logPrefix(interaction)} ${interaction.user.tag} cleared ping role`);
         await interaction.reply({
             content: 'Ping role cleared — no role will be pinged on new posts.',
-            flags: MessageFlags.Ephemeral,
+            flags: getPrivateReplyFlags(interaction),
         });
         return;
     }
@@ -32,7 +33,7 @@ export const handleSetPingRole = async (
     if (!(role instanceof Role)) {
         await interaction.reply({
             content: 'Please select a valid role.',
-            flags: MessageFlags.Ephemeral,
+            flags: getPrivateReplyFlags(interaction),
         });
         return;
     }
@@ -42,7 +43,7 @@ export const handleSetPingRole = async (
         if (!isNewsPostChannel(channel) || !canMentionEveryone(channel)) {
             await interaction.reply({
                 content: `The bot can't ping @everyone in <#${channelId}>. It's missing this permission there: Mention Everyone.`,
-                flags: MessageFlags.Ephemeral,
+                flags: getPrivateReplyFlags(interaction),
             });
             return;
         }
@@ -53,6 +54,6 @@ export const handleSetPingRole = async (
 
     await interaction.reply({
         content: `${pingRoleMention(role.id, interaction.guildId!)} will now be pinged when new Deadlock news is posted.`,
-        flags: MessageFlags.Ephemeral,
+        flags: getPrivateReplyFlags(interaction),
     });
 };

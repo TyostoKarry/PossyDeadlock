@@ -1,18 +1,14 @@
-import {
-    EmbedBuilder,
-    MessageFlags,
-    type ChatInputCommandInteraction,
-    type GuildMember,
-} from 'discord.js';
+import { EmbedBuilder, type ChatInputCommandInteraction, type GuildMember } from 'discord.js';
 import { deleteSteamLinkGuilds, getSteamLinkGuildUserIds } from '../../db/database.js';
 import { logger } from '../../utils/logger.js';
 import { logPrefix } from '../../utils/interactionLocation.js';
+import { getPrivateReplyFlags } from '../../utils/visibility.js';
 
 const FETCH_CHUNK_SIZE = 100;
 const MAX_LISTED = 100;
 
 export const handleListLinked = async (interaction: ChatInputCommandInteraction): Promise<void> => {
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    await interaction.deferReply({ flags: getPrivateReplyFlags(interaction) });
 
     try {
         const linkedIds = getSteamLinkGuildUserIds(interaction.guildId!);

@@ -5,13 +5,16 @@ import {
     ButtonStyle,
     ChatInputCommandInteraction,
     EmbedBuilder,
-    MessageFlags,
 } from 'discord.js';
 import type { Hero } from '../../types/heroes.js';
 import { formatRelativeTime } from '../../utils/formatUtils.js';
 import { getRandomHero } from '../../db/database.js';
 import { logger } from '../../utils/logger.js';
-import { getVisibilityFlags } from '../../utils/visibility.js';
+import {
+    getPrivateReplyFlags,
+    getPublicReplyUnavailableNote,
+    getVisibilityFlags,
+} from '../../utils/visibility.js';
 import { logPrefix } from '../../utils/interactionLocation.js';
 
 const REROLL_PREFIX = 'heroes:reroll';
@@ -50,12 +53,16 @@ const buildRerollButton = (userId: string): ActionRowBuilder<ButtonBuilder> =>
 export const handleRandom = async (interaction: ChatInputCommandInteraction): Promise<void> => {
     const hero = getRandomHero();
     if (!hero) {
-        await interaction.reply({ content: NO_DATA_MESSAGE, flags: MessageFlags.Ephemeral });
+        await interaction.reply({
+            content: NO_DATA_MESSAGE,
+            flags: getPrivateReplyFlags(interaction),
+        });
         return;
     }
 
     logger.info(`${logPrefix(interaction)} ${interaction.user.tag} requested a random hero`);
     await interaction.reply({
+        ...getPublicReplyUnavailableNote(interaction),
         embeds: [buildRandomEmbed(hero)],
         flags: getVisibilityFlags(interaction),
         components: [buildRerollButton(interaction.user.id)],
@@ -67,14 +74,17 @@ export const handleRandomReroll = async (interaction: ButtonInteraction): Promis
     if (interaction.user.id !== userId) {
         await interaction.reply({
             content: 'Only the person who ran this command can re-roll.',
-            flags: MessageFlags.Ephemeral,
+            flags: getPrivateReplyFlags(interaction),
         });
         return;
     }
 
     const hero = getRandomHero();
     if (!hero) {
-        await interaction.reply({ content: NO_DATA_MESSAGE, flags: MessageFlags.Ephemeral });
+        await interaction.reply({
+            content: NO_DATA_MESSAGE,
+            flags: getPrivateReplyFlags(interaction),
+        });
         return;
     }
 

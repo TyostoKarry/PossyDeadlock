@@ -1,15 +1,16 @@
-import { EmbedBuilder, MessageFlags, type ChatInputCommandInteraction } from 'discord.js';
+import { EmbedBuilder, type ChatInputCommandInteraction } from 'discord.js';
 import { getSteamLink } from '../../db/database.js';
 import { buildSteamProfileUrl, toSteamId64 } from '../../utils/steamId.js';
 import { logger } from '../../utils/logger.js';
 import { logPrefix } from '../../utils/interactionLocation.js';
+import { getPrivateReplyFlags } from '../../utils/visibility.js';
 
 export const handleShow = async (interaction: ChatInputCommandInteraction): Promise<void> => {
     const accountId = getSteamLink(interaction.user.id);
     if (accountId === null) {
         await interaction.reply({
             content: "You don't have a linked Steam account. Use `/steam link` to link one.",
-            flags: MessageFlags.Ephemeral,
+            flags: getPrivateReplyFlags(interaction),
         });
         return;
     }
@@ -24,5 +25,5 @@ export const handleShow = async (interaction: ChatInputCommandInteraction): Prom
         );
 
     logger.info(`${logPrefix(interaction)} ${interaction.user.tag} viewed their Steam link`);
-    await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+    await interaction.reply({ embeds: [embed], flags: getPrivateReplyFlags(interaction) });
 };

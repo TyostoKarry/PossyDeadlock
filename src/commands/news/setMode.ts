@@ -1,14 +1,15 @@
-import { ChatInputCommandInteraction, MessageFlags } from 'discord.js';
+import { ChatInputCommandInteraction } from 'discord.js';
 import { getNewsChannel, setNewsMode } from '../../db/database.js';
 import { logger } from '../../utils/logger.js';
 import { logPrefix } from '../../utils/interactionLocation.js';
+import { getPrivateReplyFlags } from '../../utils/visibility.js';
 
 export const handleSetMode = async (interaction: ChatInputCommandInteraction): Promise<void> => {
     const channelID = getNewsChannel(interaction.guildId!);
     if (!channelID) {
         await interaction.reply({
             content: 'Please set a news channel first with `/news set-channel`.',
-            flags: MessageFlags.Ephemeral,
+            flags: getPrivateReplyFlags(interaction),
         });
         return;
     }
@@ -24,6 +25,6 @@ export const handleSetMode = async (interaction: ChatInputCommandInteraction): P
 
     await interaction.reply({
         content: `News mode set to: **${label}**`,
-        flags: MessageFlags.Ephemeral,
+        flags: getPrivateReplyFlags(interaction),
     });
 };
