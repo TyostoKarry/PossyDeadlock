@@ -229,7 +229,7 @@ describe('/steam unlink', () => {
 });
 
 describe('/steam show', () => {
-    it('shows the linked account', async (t) => {
+    it('shows the linked account and how to be listed in the server', async (t) => {
         captureConsole(t);
         const user = newUser();
         addSteamLink(user, ACCOUNT_ID);
@@ -240,9 +240,40 @@ describe('/steam show', () => {
             [
                 ['Account ID', `\`${ACCOUNT_ID}\``],
                 ['SteamID64', `\`${STEAM_ID_64}\``],
+                [
+                    'Listed in this server',
+                    `No. Run \`/steam link\` here with \`${ACCOUNT_ID}\` to appear in \`/steam list-linked\`.`,
+                ],
             ],
         );
     });
+
+    it('says when the user is listed in the server', async (t) => {
+        captureConsole(t);
+        const user = newUser();
+        addSteamLink(user, ACCOUNT_ID);
+        addSteamLinkGuild(user, 'guild-show-listed');
+        const embed = embedOf(
+            privateReply(await run('show', user, { guildId: 'guild-show-listed' })),
+        );
+        assert.deepEqual(embed.fields?.[2], {
+            name: 'Listed in this server',
+            value: 'Yes, in `/steam list-linked`.',
+        });
+    });
+
+    for (const interactionLocation of ['dm', 'server-without-bot'] as const) {
+        it(`leaves out the server listing (${interactionLocation})`, async (t) => {
+            captureConsole(t);
+            const user = newUser();
+            addSteamLink(user, ACCOUNT_ID);
+            const embed = embedOf(onlyResponse(await run('show', user, { interactionLocation })));
+            assert.deepEqual(
+                embed.fields?.map(({ name }) => name),
+                ['Account ID', 'SteamID64'],
+            );
+        });
+    }
 
     it('says when nothing is linked', async () => {
         const reply = privateReply(await run('show', newUser()));
