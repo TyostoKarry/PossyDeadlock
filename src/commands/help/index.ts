@@ -17,6 +17,7 @@ import { buildDeadlockApiHelpEmbed } from './deadlockApi.js';
 import { buildSteamHelpEmbed } from './steam.js';
 import { logPrefix } from '../../utils/interactionLocation.js';
 import { getPrivateReplyFlags } from '../../utils/visibility.js';
+import { buildPrivacyHelpEmbed } from './privacy.js';
 
 const TOPIC_SELECT_ID = 'help:topic';
 
@@ -26,6 +27,7 @@ const EMBED_BUILDERS: Record<string, (applicationId: string) => EmbedBuilder> = 
     heroes: buildHeroesHelpEmbed,
     news: buildNewsHelpEmbed,
     steam: buildSteamHelpEmbed,
+    privacy: buildPrivacyHelpEmbed,
 };
 
 const TOPIC_OPTIONS = [
@@ -34,6 +36,7 @@ const TOPIC_OPTIONS = [
     { name: 'Heroes', value: 'heroes' },
     { name: 'News', value: 'news' },
     { name: 'Steam', value: 'steam' },
+    { name: 'Privacy', value: 'privacy' },
 ];
 
 const buildTopicSelectRow = (selected: string): ActionRowBuilder<StringSelectMenuBuilder> =>
