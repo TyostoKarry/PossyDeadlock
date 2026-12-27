@@ -6,15 +6,6 @@ import { logPrefix } from '../../utils/interactionLocation.js';
 import { getPrivateReplyFlags } from '../../utils/visibility.js';
 
 export const handleLink = async (interaction: ChatInputCommandInteraction): Promise<void> => {
-    const existingLink = getSteamLink(interaction.user.id);
-    if (existingLink !== null) {
-        await interaction.reply({
-            content: `You're already linked to Steam account \`${existingLink}\`. Run \`/steam unlink\` first if you want to link a different account.`,
-            flags: getPrivateReplyFlags(interaction),
-        });
-        return;
-    }
-
     const input = interaction.options.getString('steam', true);
     const accountId = parseSteamAccountId(input);
     if (accountId === null) {
@@ -22,6 +13,18 @@ export const handleLink = async (interaction: ChatInputCommandInteraction): Prom
             content: isVanityUrl(input)
                 ? "Custom profile URLs (`steamcommunity.com/id/…`) aren't supported. Find your SteamID64 at <https://store.steampowered.com/account> and use that instead."
                 : "That doesn't look like a Steam ID. Use your account ID, SteamID64, or a `steamcommunity.com/profiles/…` link.",
+            flags: getPrivateReplyFlags(interaction),
+        });
+        return;
+    }
+
+    const existingLink = getSteamLink(interaction.user.id);
+    if (existingLink !== null) {
+        if (existingLink === accountId && interaction.inCachedGuild()) {
+            addSteamLinkGuild(interaction.user.id, interaction.guildId);
+        }
+        await interaction.reply({
+            content: `You're already linked to Steam account \`${existingLink}\`. Run \`/steam unlink\` first if you want to link a different account.`,
             flags: getPrivateReplyFlags(interaction),
         });
         return;

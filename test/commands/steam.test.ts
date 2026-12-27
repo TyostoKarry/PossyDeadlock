@@ -89,14 +89,17 @@ describe('/steam listing', () => {
         assert.ok(getSteamLinkGuildUserIds('guild-link').includes(user));
     });
 
-    it('lists a linked user in a server where they use another subcommand', async (t) => {
-        captureConsole(t);
-        const user = newUser();
-        addSteamLink(user, ACCOUNT_ID);
-        await run('show', user, { guildId: 'guild-show' });
+    for (const subcommand of ['show', 'list-linked']) {
+        it(`does not list a linked user who runs ${subcommand}`, async (t) => {
+            captureConsole(t);
+            const user = newUser();
+            addSteamLink(user, ACCOUNT_ID);
+            const { guild } = guildWith([{ id: user, displayName: 'Member' }]);
+            await run(subcommand, user, { guild, guildId: `guild-${subcommand}` });
 
-        assert.ok(getSteamLinkGuildUserIds('guild-show').includes(user));
-    });
+            assert.deepEqual(getSteamLinkGuildIdsForUser(user), []);
+        });
+    }
 
     it('lists a linked user who runs link again in a new server', async (t) => {
         captureConsole(t);
@@ -107,12 +110,23 @@ describe('/steam listing', () => {
         assert.ok(getSteamLinkGuildUserIds('guild-relink').includes(user));
     });
 
-    it('does not list a user without a link', async (t) => {
-        captureConsole(t);
+    it('does not list a linked user who runs link with a different account', async () => {
         const user = newUser();
-        await run('show', user, { guildId: 'guild-unlinked' });
+        addSteamLink(user, 1);
+        await run('link', user, { strings: { steam: STEAM_ID_64 }, guildId: 'guild-different' });
 
-        assert.ok(!getSteamLinkGuildUserIds('guild-unlinked').includes(user));
+        assert.deepEqual(getSteamLinkGuildIdsForUser(user), []);
+    });
+
+    it('does not list a linked user who runs link with an invalid ID', async () => {
+        const user = newUser();
+        addSteamLink(user, ACCOUNT_ID);
+        const reply = privateReply(
+            await run('link', user, { strings: { steam: 'hello' }, guildId: 'guild-invalid' }),
+        );
+
+        assert.match(payloadOf(reply).content ?? '', /doesn't look like a Steam ID/);
+        assert.deepEqual(getSteamLinkGuildIdsForUser(user), []);
     });
 
     it('does not list a user again after unlink', async (t) => {
@@ -327,7 +341,11 @@ describe('/steam outside servers with the bot', () => {
         captureConsole(t);
         const user = newUser();
         addSteamLink(user, ACCOUNT_ID);
-        await run('show', user, { interactionLocation: 'server-without-bot', guildId: 'guild-x' });
+        await run('link', user, {
+            strings: { steam: STEAM_ID_64 },
+            interactionLocation: 'server-without-bot',
+            guildId: 'guild-x',
+        });
 
         assert.deepEqual(getSteamLinkGuildIdsForUser(user), []);
     });
