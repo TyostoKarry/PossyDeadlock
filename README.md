@@ -84,3 +84,9 @@ Each [release](https://github.com/TyostoKarry/PossyDeadlock/releases) comes with
 - [docs/UPGRADING.md](docs/UPGRADING.md) — what to do when upgrading to each release
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — workflow for issues, branches, commits, and PRs
 - [docs/RELEASING.md](docs/RELEASING.md) — how to cut and deploy a release
+
+## Privacy and Terms
+
+These cover the bot run by TyostoKarry. If you run your own copy, you need your own privacy policy and terms, with your own name and contact.
+
+The bot stores your Discord user ID only if you link your Steam account, and `/steam unlink` deletes it. See the [Privacy Policy](docs/PRIVACY.md) for everything it stores and how to delete it, and the [Terms of Service](docs/TERMS.md) for using it.
