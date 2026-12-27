@@ -5,16 +5,33 @@ import { logger } from '../../utils/logger.js';
 import { logPrefix } from '../../utils/interactionLocation.js';
 import { getPrivateReplyFlags } from '../../utils/visibility.js';
 
-export const handleLink = async (interaction: ChatInputCommandInteraction): Promise<void> => {
-    const existingLink = getSteamLink(interaction.user.id);
-    if (existingLink !== null) {
-        await interaction.reply({
-            content: `You're already linked to Steam account \`${existingLink}\`. Run \`/steam unlink\` first if you want to link a different account.`,
-            flags: getPrivateReplyFlags(interaction),
-        });
-        return;
+const LIST_IN_SERVER_NOTE =
+    'Run `/steam link` in a server with the bot to appear in its `/steam list-linked`.';
+
+const handleExistingLink = (
+    interaction: ChatInputCommandInteraction,
+    existingLink: number,
+    accountId: number,
+): string => {
+    if (existingLink !== accountId) {
+        return `Your Discord account is already linked to Steam account \`${existingLink}\`. To be listed in a server, run \`/steam link\` there with that account. To link a different one, run \`/steam unlink\` first, which also removes you from every server's \`/steam list-linked\`.`;
     }
 
+    if (!interaction.inCachedGuild()) {
+        return `You're already linked to Steam account \`${existingLink}\`. ${LIST_IN_SERVER_NOTE}`;
+    }
+
+    if (!addSteamLinkGuild(interaction.user.id, interaction.guildId)) {
+        return `You're already linked to Steam account \`${existingLink}\` and listed in this server.`;
+    }
+
+    logger.info(
+        `${logPrefix(interaction)} ${interaction.user.tag} was listed with their existing Steam link`,
+    );
+    return `You're now listed in this server's \`/steam list-linked\`, using your existing link to Steam account \`${existingLink}\`.`;
+};
+
+export const handleLink = async (interaction: ChatInputCommandInteraction): Promise<void> => {
     const input = interaction.options.getString('steam', true);
     const accountId = parseSteamAccountId(input);
     if (accountId === null) {
@@ -27,6 +44,15 @@ export const handleLink = async (interaction: ChatInputCommandInteraction): Prom
         return;
     }
 
+    const existingLink = getSteamLink(interaction.user.id);
+    if (existingLink !== null) {
+        await interaction.reply({
+            content: handleExistingLink(interaction, existingLink, accountId),
+            flags: getPrivateReplyFlags(interaction),
+        });
+        return;
+    }
+
     addSteamLink(interaction.user.id, accountId);
     if (interaction.inCachedGuild()) addSteamLinkGuild(interaction.user.id, interaction.guildId);
     logger.info(
@@ -34,7 +60,7 @@ export const handleLink = async (interaction: ChatInputCommandInteraction): Prom
     );
     const listingNote = interaction.inCachedGuild()
         ? "Other members can see that you've linked an account with `/steam list-linked`."
-        : 'Run `/steam link` in a server with the bot to appear in its `/steam list-linked`.';
+        : LIST_IN_SERVER_NOTE;
     await interaction.reply({
         content: `Linked to Steam account \`${accountId}\` — [profile](${buildSteamProfileUrl(accountId)}).\n${listingNote}`,
         flags: getPrivateReplyFlags(interaction),

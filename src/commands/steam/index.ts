@@ -8,7 +8,6 @@ import { handleLink } from './link.js';
 import { handleUnlink } from './unlink.js';
 import { handleShow } from './show.js';
 import { handleListLinked } from './listLinked.js';
-import { addSteamLinkGuild } from '../../db/database.js';
 
 export default {
     data: new SlashCommandBuilder()
@@ -48,12 +47,6 @@ export default {
 
     execute: async (interaction: ChatInputCommandInteraction): Promise<void> => {
         const sub = interaction.options.getSubcommand();
-
-        // Using /steam in a server is how a linked user agrees to be listed there. Only in servers
-        // with the bot: it can't list members of a server it isn't in.
-        if (sub !== 'unlink' && interaction.inCachedGuild()) {
-            addSteamLinkGuild(interaction.user.id, interaction.guildId);
-        }
 
         if (sub === 'link') await handleLink(interaction);
         else if (sub === 'unlink') await handleUnlink(interaction);

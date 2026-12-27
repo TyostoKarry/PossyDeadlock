@@ -209,7 +209,7 @@ Replies follow the place, through the helpers in `src/utils/visibility.ts`:
 - In a server without the bot, replies are always private, since a public reply would post in a server that never added the bot. Choosing `Public` there adds a note that public replies only work in servers that have added the bot.
 - In a DM, replies are normal messages.
 
-`/steam list-linked` lists the server's linked members in a server with the bot. Elsewhere it lists the servers the user is listed in, and removes the servers they've left. The bot can't list members of a server it isn't in, so `/steam` commands only list a user in servers with the bot.
+`/steam list-linked` lists the server's linked members in a server with the bot. Elsewhere it lists the servers the user is listed in, and removes the servers they've left. The bot can't list members of a server it isn't in, so `/steam link` only lists a user in servers with the bot.
 
 ## Hero Data
 
@@ -234,7 +234,7 @@ Both polls post through `postNewsToGuilds` in `src/jobs/postNews.ts`: oldest fir
 
 When the bot is removed from a server, `src/guildCleanup.ts` deletes the server's `config`, `seen_posts` and `steam_link_guilds` rows on `GuildDelete`. Removals while the bot is offline send no event, so on startup it also deletes the data of every stored server that isn't in `client.guilds.cache`. Servers that are unavailable during a Discord outage stay in the cache and keep their data. `steam_links` is left alone, since links belong to users rather than servers.
 
-`steam_link_guilds` records which servers each linked user is listed in for `/steam list-linked`, one row per user and server. Any `/steam` subcommand except `unlink` adds the row for that server, which is how a user agrees to be listed there. `list-linked` asks Discord only about the server's own rows, so its cost depends on the server rather than the whole bot, and it deletes the rows of users it doesn't find. Without the privileged `GuildMembers` intent the bot gets no event when a member leaves, so this is the only place that notices. `unlink` deletes the link and all its rows.
+`steam_link_guilds` records which servers each linked user is listed in for `/steam list-linked`, one row per user and server. Only `/steam link` adds the row for that server, which is how a user agrees to be listed there. For a user who is already linked, it adds the row only if they enter the same account. `list-linked` asks Discord only about the server's own rows, so its cost depends on the server rather than the whole bot, and it deletes the rows of users it doesn't find. Without the privileged `GuildMembers` intent the bot gets no event when a member leaves, so this is the only place that notices. `unlink` deletes the link and all its rows.
 
 ## Backups
 

@@ -89,14 +89,17 @@ describe('/steam listing', () => {
         assert.ok(getSteamLinkGuildUserIds('guild-link').includes(user));
     });
 
-    it('lists a linked user in a server where they use another subcommand', async (t) => {
-        captureConsole(t);
-        const user = newUser();
-        addSteamLink(user, ACCOUNT_ID);
-        await run('show', user, { guildId: 'guild-show' });
+    for (const subcommand of ['show', 'list-linked']) {
+        it(`does not list a linked user who runs ${subcommand}`, async (t) => {
+            captureConsole(t);
+            const user = newUser();
+            addSteamLink(user, ACCOUNT_ID);
+            const { guild } = guildWith([{ id: user, displayName: 'Member' }]);
+            await run(subcommand, user, { guild, guildId: `guild-${subcommand}` });
 
-        assert.ok(getSteamLinkGuildUserIds('guild-show').includes(user));
-    });
+            assert.deepEqual(getSteamLinkGuildIdsForUser(user), []);
+        });
+    }
 
     it('lists a linked user who runs link again in a new server', async (t) => {
         captureConsole(t);
@@ -107,12 +110,23 @@ describe('/steam listing', () => {
         assert.ok(getSteamLinkGuildUserIds('guild-relink').includes(user));
     });
 
-    it('does not list a user without a link', async (t) => {
-        captureConsole(t);
+    it('does not list a linked user who runs link with a different account', async () => {
         const user = newUser();
-        await run('show', user, { guildId: 'guild-unlinked' });
+        addSteamLink(user, 1);
+        await run('link', user, { strings: { steam: STEAM_ID_64 }, guildId: 'guild-different' });
 
-        assert.ok(!getSteamLinkGuildUserIds('guild-unlinked').includes(user));
+        assert.deepEqual(getSteamLinkGuildIdsForUser(user), []);
+    });
+
+    it('does not list a linked user who runs link with an invalid ID', async () => {
+        const user = newUser();
+        addSteamLink(user, ACCOUNT_ID);
+        const reply = privateReply(
+            await run('link', user, { strings: { steam: 'hello' }, guildId: 'guild-invalid' }),
+        );
+
+        assert.match(payloadOf(reply).content ?? '', /doesn't look like a Steam ID/);
+        assert.deepEqual(getSteamLinkGuildIdsForUser(user), []);
     });
 
     it('does not list a user again after unlink', async (t) => {
@@ -137,12 +151,46 @@ describe('/steam link', () => {
         assert.equal(getSteamLink(user), ACCOUNT_ID);
     });
 
-    it('refuses to replace an existing link', async () => {
+    it('refuses to replace an existing link and says what unlinking removes', async () => {
         const user = newUser();
         addSteamLink(user, 1);
         const reply = privateReply(await run('link', user, { strings: { steam: STEAM_ID_64 } }));
-        assert.match(payloadOf(reply).content ?? '', /already linked to Steam account `1`/);
+        assert.equal(
+            payloadOf(reply).content,
+            "Your Discord account is already linked to Steam account `1`. To be listed in a server, run `/steam link` there with that account. To link a different one, run `/steam unlink` first, which also removes you from every server's `/steam list-linked`.",
+        );
         assert.equal(getSteamLink(user), 1);
+    });
+
+    for (const steam of [
+        String(ACCOUNT_ID),
+        STEAM_ID_64,
+        `https://steamcommunity.com/profiles/${STEAM_ID_64}`,
+    ]) {
+        it(`says a linked user is now listed in a new server, given ${steam}`, async (t) => {
+            const output = captureConsole(t);
+            const user = newUser();
+            addSteamLink(user, ACCOUNT_ID);
+            const reply = privateReply(await run('link', user, { strings: { steam } }));
+            assert.equal(
+                payloadOf(reply).content,
+                `You're now listed in this server's \`/steam list-linked\`, using your existing link to Steam account \`${ACCOUNT_ID}\`.`,
+            );
+            assert.match(output.log[0] ?? '', /was listed with their existing Steam link/);
+        });
+    }
+
+    it('says when a linked user is already listed in the server', async () => {
+        const user = newUser();
+        addSteamLink(user, ACCOUNT_ID);
+        addSteamLinkGuild(user, 'guild-again');
+        const reply = privateReply(
+            await run('link', user, { strings: { steam: STEAM_ID_64 }, guildId: 'guild-again' }),
+        );
+        assert.equal(
+            payloadOf(reply).content,
+            `You're already linked to Steam account \`${ACCOUNT_ID}\` and listed in this server.`,
+        );
     });
 
     it('explains that custom profile URLs are not supported', async () => {
@@ -181,7 +229,7 @@ describe('/steam unlink', () => {
 });
 
 describe('/steam show', () => {
-    it('shows the linked account', async (t) => {
+    it('shows the linked account and how to be listed in the server', async (t) => {
         captureConsole(t);
         const user = newUser();
         addSteamLink(user, ACCOUNT_ID);
@@ -192,9 +240,40 @@ describe('/steam show', () => {
             [
                 ['Account ID', `\`${ACCOUNT_ID}\``],
                 ['SteamID64', `\`${STEAM_ID_64}\``],
+                [
+                    'Listed in this server',
+                    `No. Run \`/steam link\` here with \`${ACCOUNT_ID}\` to appear in \`/steam list-linked\`.`,
+                ],
             ],
         );
     });
+
+    it('says when the user is listed in the server', async (t) => {
+        captureConsole(t);
+        const user = newUser();
+        addSteamLink(user, ACCOUNT_ID);
+        addSteamLinkGuild(user, 'guild-show-listed');
+        const embed = embedOf(
+            privateReply(await run('show', user, { guildId: 'guild-show-listed' })),
+        );
+        assert.deepEqual(embed.fields?.[2], {
+            name: 'Listed in this server',
+            value: 'Yes, in `/steam list-linked`.',
+        });
+    });
+
+    for (const interactionLocation of ['dm', 'server-without-bot'] as const) {
+        it(`leaves out the server listing (${interactionLocation})`, async (t) => {
+            captureConsole(t);
+            const user = newUser();
+            addSteamLink(user, ACCOUNT_ID);
+            const embed = embedOf(onlyResponse(await run('show', user, { interactionLocation })));
+            assert.deepEqual(
+                embed.fields?.map(({ name }) => name),
+                ['Account ID', 'SteamID64'],
+            );
+        });
+    }
 
     it('says when nothing is linked', async () => {
         const reply = privateReply(await run('show', newUser()));
@@ -323,14 +402,21 @@ describe('/steam outside servers with the bot', () => {
         assert.match(payloadOf(reply).content ?? '', /in a server with the bot to appear/);
     });
 
-    it('does not list a linked user in a server without the bot', async (t) => {
-        captureConsole(t);
-        const user = newUser();
-        addSteamLink(user, ACCOUNT_ID);
-        await run('show', user, { interactionLocation: 'server-without-bot', guildId: 'guild-x' });
+    for (const interactionLocation of ['dm', 'server-without-bot'] as const) {
+        it(`tells a linked user where to run link to be listed (${interactionLocation})`, async () => {
+            const user = newUser();
+            addSteamLink(user, ACCOUNT_ID);
+            const reply = onlyResponse(
+                await run('link', user, { strings: { steam: STEAM_ID_64 }, interactionLocation }),
+            );
 
-        assert.deepEqual(getSteamLinkGuildIdsForUser(user), []);
-    });
+            assert.equal(
+                payloadOf(reply).content,
+                `You're already linked to Steam account \`${ACCOUNT_ID}\`. Run \`/steam link\` in a server with the bot to appear in its \`/steam list-linked\`.`,
+            );
+            assert.deepEqual(getSteamLinkGuildIdsForUser(user), []);
+        });
+    }
 });
 
 describe('/steam list-linked outside servers with the bot', () => {
