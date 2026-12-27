@@ -5,13 +5,17 @@ import {
     ButtonStyle,
     ChatInputCommandInteraction,
     EmbedBuilder,
-    MessageFlags,
 } from 'discord.js';
 import type { Hero } from '../../types/heroes.js';
 import { getAllHeroes } from '../../db/database.js';
 import { formatRelativeTime } from '../../utils/formatUtils.js';
 import { logger } from '../../utils/logger.js';
-import { getVisibilityFlags } from '../../utils/visibility.js';
+import {
+    getPrivateReplyFlags,
+    getPublicReplyUnavailableNote,
+    getVisibilityFlags,
+} from '../../utils/visibility.js';
+import { logPrefix } from '../../utils/interactionLocation.js';
 
 const LIST_PREFIX = 'heroes:list';
 const NO_DATA_MESSAGE = 'No hero data available. Please try again later.';
@@ -129,16 +133,20 @@ export const handleList = async (interaction: ChatInputCommandInteraction): Prom
     const page = FIRST_PAGE;
 
     if (getAllHeroes().length === 0) {
-        await interaction.reply({ content: NO_DATA_MESSAGE, flags: MessageFlags.Ephemeral });
+        await interaction.reply({
+            content: NO_DATA_MESSAGE,
+            flags: getPrivateReplyFlags(interaction),
+        });
         return;
     }
 
     const totalPages = Math.ceil(getAllHeroes().length / PAGE_SIZE);
 
     logger.info(
-        `[${interaction.guildId}] ${interaction.user.tag} listed heroes sorted by ${sort} (${direction})`,
+        `${logPrefix(interaction)} ${interaction.user.tag} listed heroes sorted by ${sort} (${direction})`,
     );
     await interaction.reply({
+        ...getPublicReplyUnavailableNote(interaction),
         embeds: [buildListEmbed(sort, direction, page)],
         flags: getVisibilityFlags(interaction),
         components: [

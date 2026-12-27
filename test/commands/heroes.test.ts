@@ -155,6 +155,36 @@ describe('/heroes list', () => {
         assert.equal(payloadOf(response).content, NO_DATA);
         assert.equal(payloadOf(response).flags, MessageFlags.Ephemeral);
     });
+
+    it('replies privately with a note when Public is picked in a server without the bot', async (t) => {
+        captureConsole(t);
+        const { interaction, responses } = chatInput({
+            commandName: 'heroes',
+            subcommand: 'stats',
+            strings: { hero: 'Infernus', visibility: 'public' },
+            interactionLocation: 'server-without-bot',
+        });
+        await heroes.execute(interaction);
+
+        const payload = payloadOf(onlyResponse(responses));
+        assert.equal(payload.flags, MessageFlags.Ephemeral);
+        assert.match(payload.content ?? '', /Public replies only work in servers/);
+    });
+
+    it('replies with a normal message in a DM', async (t) => {
+        captureConsole(t);
+        const { interaction, responses } = chatInput({
+            commandName: 'heroes',
+            subcommand: 'stats',
+            strings: { hero: 'Infernus' },
+            interactionLocation: 'dm',
+        });
+        await heroes.execute(interaction);
+
+        const payload = payloadOf(onlyResponse(responses));
+        assert.equal(payload.flags, undefined);
+        assert.equal(payload.content, undefined);
+    });
 });
 
 describe('/heroes list buttons', () => {

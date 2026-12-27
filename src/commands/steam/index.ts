@@ -1,4 +1,5 @@
 import {
+    ApplicationIntegrationType,
     ChatInputCommandInteraction,
     InteractionContextType,
     SlashCommandBuilder,
@@ -13,7 +14,11 @@ export default {
     data: new SlashCommandBuilder()
         .setName('steam')
         .setDescription('Link your Steam account to your Discord account')
-        .setContexts(InteractionContextType.Guild)
+        .setIntegrationTypes(
+            ApplicationIntegrationType.GuildInstall,
+            ApplicationIntegrationType.UserInstall,
+        )
+        .setContexts(InteractionContextType.Guild, InteractionContextType.BotDM)
         .addSubcommand((sub) =>
             sub
                 .setName('link')
@@ -36,15 +41,19 @@ export default {
         .addSubcommand((sub) =>
             sub
                 .setName('list-linked')
-                .setDescription('List members who have used /steam link in this server'),
+                .setDescription(
+                    'List members who used /steam link here, or in DMs, the servers you are listed in',
+                ),
         ),
 
     execute: async (interaction: ChatInputCommandInteraction): Promise<void> => {
         const sub = interaction.options.getSubcommand();
 
-        // Using /steam in a server is how a linked user agrees to be listed there. Before the
-        // subcommand runs, so list-linked includes the user running it.
-        if (sub !== 'unlink') addSteamLinkGuild(interaction.user.id, interaction.guildId!);
+        // Using /steam in a server is how a linked user agrees to be listed there. Only in servers
+        // with the bot: it can't list members of a server it isn't in.
+        if (sub !== 'unlink' && interaction.inCachedGuild()) {
+            addSteamLinkGuild(interaction.user.id, interaction.guildId);
+        }
 
         if (sub === 'link') await handleLink(interaction);
         else if (sub === 'unlink') await handleUnlink(interaction);

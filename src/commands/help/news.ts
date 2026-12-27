@@ -3,7 +3,9 @@ import { EmbedBuilder } from 'discord.js';
 export const buildNewsHelpEmbed = (): EmbedBuilder =>
     new EmbedBuilder()
         .setTitle('/news Commands')
-        .setDescription('Requires **Manage Server** permission.')
+        .setDescription(
+            'Works in servers that have added the bot. Requires **Manage Server** permission.',
+        )
         .setColor(0x00b4d8)
         .addFields(
             {

@@ -18,23 +18,26 @@ The bot runs on the server from a release bundle: a tarball attached to each [Gi
 2. Create a new application
 3. Optionally, go to **Bot** to set a custom icon and banner
 
-### 2. Invite the Bot
+### 2. Set Up Installation
 
-Go to **OAuth2 → URL Generator** and select the following:
+Go to **Installation** and set:
 
-**Scopes:**
-- `bot`
-- `applications.commands`
+**Installation Contexts:** tick both **User Install** and **Guild Install**.
 
-**Bot Permissions:**
-- `Send Messages`
-- `Embed Links`
-- `View Channel`
-- `Read Message History`
-- `Create Public Threads`
-- `Send Messages in Threads`
+**Install Link:** Discord Provided Link.
 
-Use the generated URL to invite the bot to your server.
+**Default Install Settings:**
+- **User Install** scopes: `applications.commands`
+- **Guild Install** scopes: `applications.commands` and `bot`
+- **Guild Install** permissions:
+  - `Send Messages`
+  - `Embed Links`
+  - `View Channel`
+  - `Read Message History`
+  - `Create Public Threads`
+  - `Send Messages in Threads`
+
+Save, then open the Install Link. **Add to Server** invites the bot to a server. **Add to My Apps** adds it to your Discord account, so `/heroes`, `/steam` and `/help` also work in DMs with the bot and in servers that haven't added it. The General topic of `/help` links to the same page.
 
 ## Server Setup
 

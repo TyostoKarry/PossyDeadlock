@@ -13,6 +13,7 @@ A Discord bot that automatically posts Deadlock news and patch notes to your ser
 - Simple slash command configuration
 - Hero stats, matchups/synergies, and a sortable hero list, backed by a daily-refreshed database from deadlock-api.com
 - Link your Steam account to your Discord account
+- Add the bot to your own account to use `/heroes`, `/steam` and `/help` in DMs and in any server
 
 ## Commands
 
@@ -22,7 +23,7 @@ Available to everyone. Replies are only visible to you.
 
 | Command | Description |
 |---|---|
-| `/help` | Show general info, data sources, and a list of command groups. |
+| `/help` | Show general info, data sources, a list of command groups, and a link for adding the bot. |
 | `/help topic:Deadlock API` | Show info about deadlock-api.com and how it's used. |
 | `/help topic:Heroes` | Show a quick reference for `/heroes` commands. |
 | `/help topic:News` | Show a quick reference for `/news` commands. |
@@ -32,7 +33,7 @@ Includes a dropdown to switch between topics without re-running the command.
 
 ### `/news`
 
-Requires **Manage Server** permission.
+Requires **Manage Server** permission. Only in servers that have added the bot.
 
 | Command | Description |
 |---|---|
@@ -62,9 +63,11 @@ Available to everyone. Replies are only visible to you.
 | `/steam link <steam>` | Link your Steam account by account ID, SteamID64, or profile link. |
 | `/steam unlink` | Remove your linked Steam account. |
 | `/steam show` | Show your linked Steam account. |
-| `/steam list-linked` | List members of this server who have used `/steam link` here. |
+| `/steam list-linked` | List members of this server who have used `/steam link` here. In DMs, list the servers you're listed in. |
 
 Commands with a `[visibility]` option reply privately by default. Add `visibility:Public` to post the reply in the channel for everyone.
+
+Added to your account, `/heroes`, `/steam` and `/help` work in DMs with the bot and in servers that haven't added it, where replies are always private.
 
 See [docs/COMMANDS.md](docs/COMMANDS.md) for full details and examples.
 

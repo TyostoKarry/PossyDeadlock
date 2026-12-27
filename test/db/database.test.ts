@@ -24,6 +24,7 @@ import {
     getPingRole,
     getRandomHero,
     getSteamLink,
+    getSteamLinkGuildIdsForUser,
     getSteamLinkGuildUserIds,
     getStoredGuildIds,
     hasSeenPosts,
@@ -253,6 +254,17 @@ describe('Steam link servers', () => {
         deleteSteamLink('listed-4');
 
         assert.deepEqual(getSteamLinkGuildUserIds('guild-listed-5'), []);
+    });
+
+    it('list the servers a user is listed in', () => {
+        addSteamLink('listed-5', 1);
+        addSteamLinkGuild('listed-5', 'guild-listed-6');
+        addSteamLinkGuild('listed-5', 'guild-listed-7');
+
+        assert.deepEqual(getSteamLinkGuildIdsForUser('listed-5').sort(), [
+            'guild-listed-6',
+            'guild-listed-7',
+        ]);
     });
 });
 

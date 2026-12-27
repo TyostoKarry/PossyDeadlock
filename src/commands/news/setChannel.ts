@@ -1,4 +1,4 @@
-import { ChatInputCommandInteraction, MessageFlags } from 'discord.js';
+import { ChatInputCommandInteraction } from 'discord.js';
 import {
     clearNewsChannel,
     getNewsChannel,
@@ -9,6 +9,8 @@ import { logger } from '../../utils/logger.js';
 import { fetchDeadlockNews } from '../../utils/steamApi.js';
 import { isNewsPostChannel, missingNewsPermissions } from '../../utils/newsPermissions.js';
 import { fetchOfficialNews } from '../../utils/steamRss.js';
+import { logPrefix } from '../../utils/interactionLocation.js';
+import { getPrivateReplyFlags } from '../../utils/visibility.js';
 
 const skipOfficialNews = async (guildId: string): Promise<void> => {
     try {
@@ -35,10 +37,10 @@ export const handleSetChannel = async (interaction: ChatInputCommandInteraction)
 
     if (!channel) {
         clearNewsChannel(interaction.guildId!);
-        logger.info(`[${interaction.guildId}] ${interaction.user.tag} cleared news channel`);
+        logger.info(`${logPrefix(interaction)} ${interaction.user.tag} cleared news channel`);
         await interaction.reply({
             content: 'News channel cleared — bot will no longer post Deadlock news.',
-            flags: MessageFlags.Ephemeral,
+            flags: getPrivateReplyFlags(interaction),
         });
         return;
     }
@@ -46,7 +48,7 @@ export const handleSetChannel = async (interaction: ChatInputCommandInteraction)
     if (!isNewsPostChannel(channel)) {
         await interaction.reply({
             content: 'Please select a text or announcement channel.',
-            flags: MessageFlags.Ephemeral,
+            flags: getPrivateReplyFlags(interaction),
         });
         return;
     }
@@ -55,7 +57,7 @@ export const handleSetChannel = async (interaction: ChatInputCommandInteraction)
     if (missingPermissions.length > 0) {
         await interaction.reply({
             content: `The bot can't post news in <#${channel.id}>. It's missing these permissions there: ${missingPermissions.join(', ')}.`,
-            flags: MessageFlags.Ephemeral,
+            flags: getPrivateReplyFlags(interaction),
         });
         return;
     }
@@ -71,10 +73,10 @@ export const handleSetChannel = async (interaction: ChatInputCommandInteraction)
 
     setNewsChannel(interaction.guildId!, channel.id);
     logger.info(
-        `[${interaction.guildId}] ${interaction.user.tag} set news channel to #${channel.name}`,
+        `${logPrefix(interaction)} ${interaction.user.tag} set news channel to #${channel.name}`,
     );
     await interaction.reply({
         content: `Deadlock news will now be posted in <#${channel.id}>`,
-        flags: MessageFlags.Ephemeral,
+        flags: getPrivateReplyFlags(interaction),
     });
 };

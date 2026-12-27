@@ -1,11 +1,20 @@
 # Commands
 
 - `/help` — available to everyone. Quick in-Discord reference with an interactive topic dropdown.
-- `/news` — require **Manage Server** permission
+- `/news` — require **Manage Server** permission. Only in servers that have added the bot.
 - `/heroes` — available to everyone. Hero data comes from [deadlock-api.com](https://deadlock-api.com) and refreshes daily; win rate and pick rate figures are based on Phantom 1+ ranked matches.
-- `/steam` — available to everyone. Links your Steam account to your Discord account. Server-only; all replies are only visible to you.
+- `/steam` — available to everyone. Links your Steam account to your Discord account. All replies are only visible to you.
 
 Commands with a `[visibility]` option reply privately by default, so only you can see the result. Add `visibility:Public` to post the reply in the channel for everyone. Messages like "hero not found" are always private.
+
+## Where commands work
+
+The bot can be added to a server, or to your own Discord account with **Add to My Apps** from the link in `/help`.
+
+- In a server that has added the bot, every command works.
+- Added to your account, `/heroes`, `/steam` and `/help` also work in DMs with the bot and in servers that haven't added it. `/news` doesn't, since it sets up news for a server.
+- In a server that hasn't added the bot, replies are always private. Choosing `visibility:Public` there adds a note that public replies only work in servers that have added the bot.
+- In DMs with the bot, replies are normal messages.
 
 ## `/help [topic]`
 
@@ -17,8 +26,10 @@ Show help and command information. Only visible to you.
 
 Includes a dropdown to switch between topics without re-running the command.
 
+The General topic links to adding the bot to a server or to your account.
+
 **Examples:**
-- `/help` — shows general info, data sources, and a list of command groups
+- `/help` — shows general info, data sources, a list of command groups, and the link for adding the bot
 - `/help topic:Heroes` — shows a quick reference for `/heroes` commands
 
 ---
@@ -180,7 +191,7 @@ Custom profile URLs (`steamcommunity.com/id/…`) aren't supported. You can find
 
 If you're already linked, the command refuses and asks you to run `/steam unlink` first.
 
-Other members of this server can see that you've linked an account with `/steam list-linked`. Your Steam ID isn't shown there.
+Other members of this server can see that you've linked an account with `/steam list-linked`. Your Steam ID isn't shown there. In a DM or a server that hasn't added the bot, the link works the same, but you aren't listed anywhere: run `/steam link` in a server with the bot to be listed in its `/steam list-linked`.
 
 **Examples:**
 - `/steam link 52079950` — links by account ID
@@ -208,5 +219,7 @@ No options.
 ## `/steam list-linked`
 
 List the members of this server who have linked a Steam account, shown as mentions (nobody is pinged). Steam IDs aren't shown. Links are per Discord account, not per server. A member is listed after using `/steam link` in this server. If you linked in another server, run `/steam link` here too: it keeps your existing link and lists you. Any other `/steam` command here, such as `show`, also lists you. You stop being listed when you leave the server. Shows up to 100 members.
+
+In a DM or a server that hasn't added the bot, it lists the servers you're listed in instead. Servers you've left are removed from the list.
 
 No options.

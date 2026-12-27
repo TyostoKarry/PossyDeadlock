@@ -1,9 +1,14 @@
-import { EmbedBuilder, MessageFlags, type ChatInputCommandInteraction } from 'discord.js';
+import { EmbedBuilder, type ChatInputCommandInteraction } from 'discord.js';
 import { getHeroById, getHeroByName, getHeroMatchups } from '../../db/database.js';
 import type { Hero, HeroMatchup } from '../../types/heroes.js';
 import { formatRelativeTime } from '../../utils/formatUtils.js';
 import { logger } from '../../utils/logger.js';
-import { getVisibilityFlags } from '../../utils/visibility.js';
+import {
+    getPrivateReplyFlags,
+    getPublicReplyUnavailableNote,
+    getVisibilityFlags,
+} from '../../utils/visibility.js';
+import { logPrefix } from '../../utils/interactionLocation.js';
 
 const formatComplexity = (level: number): string => '●'.repeat(level) + '○'.repeat(4 - level);
 
@@ -40,7 +45,7 @@ export const handleStats = async (interaction: ChatInputCommandInteraction): Pro
     if (!hero) {
         await interaction.reply({
             content: `Hero **${heroName}** not found. Try using the autocomplete suggestions.`,
-            flags: MessageFlags.Ephemeral,
+            flags: getPrivateReplyFlags(interaction),
         });
         return;
     }
@@ -84,6 +89,10 @@ export const handleStats = async (interaction: ChatInputCommandInteraction): Pro
         text: `Last updated ${formatRelativeTime(hero.updated_at)} • deadlock-api.com`,
     });
 
-    logger.info(`[${interaction.guildId}] ${interaction.user.tag} viewed stats for ${hero.name}`);
-    await interaction.reply({ embeds: [embed], flags: getVisibilityFlags(interaction) });
+    logger.info(`${logPrefix(interaction)} ${interaction.user.tag} viewed stats for ${hero.name}`);
+    await interaction.reply({
+        ...getPublicReplyUnavailableNote(interaction),
+        embeds: [embed],
+        flags: getVisibilityFlags(interaction),
+    });
 };

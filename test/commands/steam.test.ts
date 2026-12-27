@@ -1,16 +1,18 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { InteractionContextType, MessageFlags } from 'discord.js';
+import { MessageFlags } from 'discord.js';
 import steam from '../../src/commands/steam/index.js';
 import {
     addSteamLink,
     addSteamLinkGuild,
     getSteamLink,
+    getSteamLinkGuildIdsForUser,
     getSteamLinkGuildUserIds,
 } from '../../src/db/database.js';
 import { captureConsole } from '../helpers/console.js';
 import { chatInput, embedOf, onlyResponse, payloadOf } from '../helpers/interactions.js';
 import type { CommandResponse } from '../helpers/interactions.js';
+import type { InteractionLocation } from '../../src/utils/interactionLocation.js';
 
 const ACCOUNT_ID = 22202;
 const STEAM_ID_64 = '76561197960287930';
@@ -45,7 +47,13 @@ const guildWith = (members: FakeMember[]): { guild: unknown; requests: string[][
 const run = async (
     subcommand: string,
     userId: string,
-    options: { strings?: Record<string, string>; guild?: unknown; guildId?: string } = {},
+    options: {
+        strings?: Record<string, string>;
+        guild?: unknown;
+        guildId?: string;
+        interactionLocation?: InteractionLocation;
+        botGuilds?: Record<string, unknown>;
+    } = {},
 ): Promise<CommandResponse[]> => {
     const { interaction, responses } = chatInput({
         commandName: 'steam',
@@ -63,10 +71,13 @@ const privateReply = (responses: CommandResponse[]): CommandResponse => {
     return response;
 };
 
-describe('/steam', () => {
-    it('can only be used in servers', () => {
-        assert.deepEqual(steam.data.toJSON().contexts, [InteractionContextType.Guild]);
-    });
+// A server the bot is in, whose member lookups find only the given users.
+const botServer = (name: string, memberIds: string[]): unknown => ({
+    name,
+    members: {
+        fetch: async ({ user }: { user: string[] }): Promise<Map<string, { id: string }>> =>
+            new Map(memberIds.filter((id) => user.includes(id)).map((id) => [id, { id }])),
+    },
 });
 
 describe('/steam listing', () => {
@@ -192,6 +203,11 @@ describe('/steam show', () => {
             "You don't have a linked Steam account. Use `/steam link` to link one.",
         );
     });
+
+    it('replies with a normal message in a DM', async () => {
+        const reply = onlyResponse(await run('show', newUser(), { interactionLocation: 'dm' }));
+        assert.equal(payloadOf(reply).flags, undefined);
+    });
 });
 
 describe('/steam list-linked', () => {
@@ -291,5 +307,123 @@ describe('/steam list-linked', () => {
         assert.equal(payloadOf(reply).content, 'Failed to list linked accounts.');
         assert.match(output.error[0] ?? '', /Failed to list linked Steam accounts/);
         assert.deepEqual(getSteamLinkGuildUserIds('guild-fail'), ['u-1']);
+    });
+});
+
+describe('/steam outside servers with the bot', () => {
+    it('links in a DM without listing the user anywhere', async (t) => {
+        captureConsole(t);
+        const user = newUser();
+        const reply = onlyResponse(
+            await run('link', user, { strings: { steam: STEAM_ID_64 }, interactionLocation: 'dm' }),
+        );
+
+        assert.equal(getSteamLink(user), ACCOUNT_ID);
+        assert.deepEqual(getSteamLinkGuildIdsForUser(user), []);
+        assert.match(payloadOf(reply).content ?? '', /in a server with the bot to appear/);
+    });
+
+    it('does not list a linked user in a server without the bot', async (t) => {
+        captureConsole(t);
+        const user = newUser();
+        addSteamLink(user, ACCOUNT_ID);
+        await run('show', user, { interactionLocation: 'server-without-bot', guildId: 'guild-x' });
+
+        assert.deepEqual(getSteamLinkGuildIdsForUser(user), []);
+    });
+});
+
+describe('/steam list-linked outside servers with the bot', () => {
+    // A linked user listed in the given servers.
+    const listedUser = (...guildIds: string[]): string => {
+        const user = newUser();
+        addSteamLink(user, 1);
+        for (const guildId of guildIds) addSteamLinkGuild(user, guildId);
+        return user;
+    };
+
+    const ownServersReply = (responses: CommandResponse[]): CommandResponse => {
+        assert.deepEqual(
+            responses.map(({ method }) => method),
+            ['deferReply', 'editReply'],
+        );
+        return responses[1] as CommandResponse;
+    };
+
+    it('lists the servers where the user is listed, sorted by name, as a normal DM', async (t) => {
+        captureConsole(t);
+        const user = listedUser('guild-zeta', 'guild-alpha');
+        const responses = await run('list-linked', user, {
+            interactionLocation: 'dm',
+            botGuilds: {
+                'guild-zeta': botServer('Zeta', [user]),
+                'guild-alpha': botServer('alpha', [user]),
+            },
+        });
+
+        assert.equal(payloadOf(responses[0] as CommandResponse).flags, undefined);
+        const embed = embedOf(ownServersReply(responses));
+        assert.equal(embed.description, 'alpha\nZeta');
+        assert.equal(embed.footer?.text, 'Listed in 2 server(s)');
+    });
+
+    it('stops listing servers the user has left', async (t) => {
+        captureConsole(t);
+        const user = listedUser('guild-stay', 'guild-gone');
+        const responses = await run('list-linked', user, {
+            interactionLocation: 'dm',
+            botGuilds: {
+                'guild-stay': botServer('Stay', [user]),
+                'guild-gone': botServer('Gone', []),
+            },
+        });
+
+        assert.equal(embedOf(ownServersReply(responses)).description, 'Stay');
+        assert.deepEqual(getSteamLinkGuildIdsForUser(user), ['guild-stay']);
+    });
+
+    it('skips servers the bot is no longer in and keeps their rows', async (t) => {
+        captureConsole(t);
+        const user = listedUser('guild-bot-left');
+        const responses = await run('list-linked', user, { interactionLocation: 'dm' });
+
+        assert.match(
+            embedOf(ownServersReply(responses)).description ?? '',
+            /^You aren't listed in any server yet/,
+        );
+        assert.deepEqual(getSteamLinkGuildIdsForUser(user), ['guild-bot-left']);
+    });
+
+    it('removes nothing when a lookup fails', async (t) => {
+        const output = captureConsole(t);
+        const user = listedUser('guild-ok', 'guild-fail');
+        const responses = await run('list-linked', user, {
+            interactionLocation: 'dm',
+            botGuilds: {
+                'guild-ok': botServer('Ok', []),
+                'guild-fail': {
+                    name: 'Fail',
+                    members: {
+                        fetch: async (): Promise<never> => {
+                            throw new Error('Missing Access');
+                        },
+                    },
+                },
+            },
+        });
+
+        assert.equal(payloadOf(ownServersReply(responses)).content, 'Failed to list your servers.');
+        assert.match(output.error[0] ?? '', /Failed to list the servers a user is listed in/);
+        assert.deepEqual(getSteamLinkGuildIdsForUser(user).sort(), ['guild-fail', 'guild-ok']);
+    });
+
+    it('replies privately in a server without the bot', async (t) => {
+        captureConsole(t);
+        const responses = await run('list-linked', newUser(), {
+            interactionLocation: 'server-without-bot',
+            guildId: 'guild-x',
+        });
+
+        assert.equal(payloadOf(responses[0] as CommandResponse).flags, MessageFlags.Ephemeral);
     });
 });

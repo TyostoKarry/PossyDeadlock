@@ -1,6 +1,8 @@
 import {
+    ApplicationIntegrationType,
     ChannelType,
     ChatInputCommandInteraction,
+    InteractionContextType,
     PermissionFlagsBits,
     SlashCommandBuilder,
 } from 'discord.js';
@@ -15,6 +17,8 @@ export default {
     data: new SlashCommandBuilder()
         .setName('news')
         .setDescription('Deadlock news commands')
+        .setIntegrationTypes(ApplicationIntegrationType.GuildInstall)
+        .setContexts(InteractionContextType.Guild)
         .addSubcommand((sub) =>
             sub
                 .setName('set-channel')

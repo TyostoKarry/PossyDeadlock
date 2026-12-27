@@ -365,6 +365,13 @@ export const getSteamLinkGuildUserIds = (guildId: string): string[] =>
             .all(guildId) as { discord_user_id: string }[]
     ).map((row) => row.discord_user_id);
 
+export const getSteamLinkGuildIdsForUser = (discordUserId: string): string[] =>
+    (
+        db
+            .prepare('SELECT guild_id FROM steam_link_guilds WHERE discord_user_id = ?')
+            .all(discordUserId) as { guild_id: string }[]
+    ).map((row) => row.guild_id);
+
 export const deleteSteamLinkGuilds = (guildId: string, discordUserIds: readonly string[]): void => {
     db.prepare(
         `DELETE FROM steam_link_guilds

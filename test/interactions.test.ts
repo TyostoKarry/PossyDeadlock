@@ -139,6 +139,24 @@ describe('handleInteraction', () => {
         assert.equal(payloadOf(response).flags, MessageFlags.Ephemeral);
     });
 
+    it('sends the error reply as a normal message in a DM', async (t) => {
+        captureConsole(t);
+        const commands = commandMap(
+            recordingCommand('heroes', [], {
+                execute: async () => {
+                    throw new Error('boom');
+                },
+            }),
+        );
+        const { interaction, responses } = chatInput({
+            commandName: 'heroes',
+            interactionLocation: 'dm',
+        });
+        await handleInteraction(interaction, commands);
+
+        assert.equal(payloadOf(onlyResponse(responses)).flags, undefined);
+    });
+
     it('follows up instead when the command had already replied or deferred', async (t) => {
         captureConsole(t);
         for (const first of ['reply', 'deferReply'] as const) {

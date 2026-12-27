@@ -1,4 +1,4 @@
-import { ChatInputCommandInteraction, EmbedBuilder, MessageFlags } from 'discord.js';
+import { ChatInputCommandInteraction, EmbedBuilder } from 'discord.js';
 import {
     getHeroById,
     getHeroByName,
@@ -7,7 +7,12 @@ import {
 } from '../../db/database.js';
 import { formatRelativeTime } from '../../utils/formatUtils.js';
 import { logger } from '../../utils/logger.js';
-import { getVisibilityFlags } from '../../utils/visibility.js';
+import {
+    getPrivateReplyFlags,
+    getPublicReplyUnavailableNote,
+    getVisibilityFlags,
+} from '../../utils/visibility.js';
+import { logPrefix } from '../../utils/interactionLocation.js';
 
 const formatEntry = (
     otherHeroId: number,
@@ -27,7 +32,7 @@ export const handleMatchup = async (interaction: ChatInputCommandInteraction): P
     if (!hero) {
         await interaction.reply({
             content: `Hero **${heroName}** not found. Try using the autocomplete suggestions.`,
-            flags: MessageFlags.Ephemeral,
+            flags: getPrivateReplyFlags(interaction),
         });
         return;
     }
@@ -96,7 +101,11 @@ export const handleMatchup = async (interaction: ChatInputCommandInteraction): P
     });
 
     logger.info(
-        `[${interaction.guildId}] ${interaction.user.tag} viewed matchups for ${hero.name}`,
+        `${logPrefix(interaction)} ${interaction.user.tag} viewed matchups for ${hero.name}`,
     );
-    await interaction.reply({ embeds: [embed], flags: getVisibilityFlags(interaction) });
+    await interaction.reply({
+        ...getPublicReplyUnavailableNote(interaction),
+        embeds: [embed],
+        flags: getVisibilityFlags(interaction),
+    });
 };

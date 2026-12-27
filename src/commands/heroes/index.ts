@@ -1,7 +1,9 @@
 import {
+    ApplicationIntegrationType,
     AutocompleteInteraction,
     ButtonInteraction,
     ChatInputCommandInteraction,
+    InteractionContextType,
     SlashCommandBuilder,
 } from 'discord.js';
 import { handleList, handleListSort } from './list.js';
@@ -15,6 +17,11 @@ export default {
     data: new SlashCommandBuilder()
         .setName('heroes')
         .setDescription('Deadlock hero stats and information')
+        .setIntegrationTypes(
+            ApplicationIntegrationType.GuildInstall,
+            ApplicationIntegrationType.UserInstall,
+        )
+        .setContexts(InteractionContextType.Guild, InteractionContextType.BotDM)
         .addSubcommand((sub) =>
             addVisibilityOption(
                 sub

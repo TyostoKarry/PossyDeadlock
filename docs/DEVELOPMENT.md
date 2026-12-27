@@ -17,23 +17,26 @@ It is recommended to use a separate Discord application for development so you d
 2. Create a new application
 3. Optionally, go to **Bot** to set a custom icon and banner
 
-### 2. Invite the Bot
+### 2. Set Up Installation
 
-Go to **OAuth2 → URL Generator** and select the following:
+Go to **Installation** and set:
 
-**Scopes:**
-- `bot`
-- `applications.commands`
+**Installation Contexts:** tick both **User Install** and **Guild Install**.
 
-**Bot Permissions:**
-- `Send Messages`
-- `Embed Links`
-- `View Channel`
-- `Read Message History`
-- `Create Public Threads`
-- `Send Messages in Threads`
+**Install Link:** Discord Provided Link.
 
-Use the generated URL to invite the bot to your server.
+**Default Install Settings:**
+- **User Install** scopes: `applications.commands`
+- **Guild Install** scopes: `applications.commands` and `bot`
+- **Guild Install** permissions:
+  - `Send Messages`
+  - `Embed Links`
+  - `View Channel`
+  - `Read Message History`
+  - `Create Public Threads`
+  - `Send Messages in Threads`
+
+Save, then open the Install Link. **Add to Server** invites the bot to a server. **Add to My Apps** adds it to your Discord account, so `/heroes`, `/steam` and `/help` also work in DMs with the bot and in servers that haven't added it. The General topic of `/help` links to the same page.
 
 ## Environment Setup
 
@@ -158,6 +161,7 @@ src/
     backupRetention.ts — picks which automatic backups to keep
     deadlockApi.ts    — deadlock-api.com client
     formatUtils.ts    — HTML/BBCode stripping and section splitting
+    interactionLocation.ts — where a command was used (server with the bot, server without it, DM) and the log prefix for it
     logger.ts         — timestamped logger
     steamApi.ts       — Steam News API client
     steamRss.ts       — Steam RSS feed client for official news
@@ -189,6 +193,23 @@ data/
 ```
 
 The database runs in WAL mode, so `-wal` and `-shm` files may appear next to it while the bot is running. Don't delete them while the bot is running: they can hold recent writes.
+
+## Where Commands Run
+
+Every command sets where it can be installed and used with `setIntegrationTypes` and `setContexts`, instead of relying on Discord's defaults. A test in `test/commands/definitions.test.ts` checks the values for every command, so a new command has to set both.
+
+- `/heroes`, `/help` and `/steam` can be added to a server or to a user's account, and work in servers and in DMs with the bot.
+- `/news` can only be added to a server and works only there.
+
+A command added to a user's account also shows up in servers that haven't added the bot. `getInteractionLocation` in `src/utils/interactionLocation.ts` tells the three places apart: a server with the bot (`interaction.inCachedGuild()`), a server without it (a `guildId` but no cached guild), and a DM. Log lines start with `logPrefix`: `[<server ID>]`, `[<server ID>, not added]` or `[DM]`.
+
+Replies follow the place, through the helpers in `src/utils/visibility.ts`:
+
+- In a server with the bot, replies are private unless the command's `visibility` option is set to `Public`.
+- In a server without the bot, replies are always private, since a public reply would post in a server that never added the bot. Choosing `Public` there adds a note that public replies only work in servers that have added the bot.
+- In a DM, replies are normal messages.
+
+`/steam list-linked` lists the server's linked members in a server with the bot. Elsewhere it lists the servers the user is listed in, and removes the servers they've left. The bot can't list members of a server it isn't in, so `/steam` commands only list a user in servers with the bot.
 
 ## Hero Data
 

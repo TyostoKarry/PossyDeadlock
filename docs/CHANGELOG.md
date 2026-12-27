@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `./scripts/update.sh vX.Y.Z` updates the bot to a release: it downloads and verifies the bundle, prints which version it updates from and to, and checks the release against the server: it stops with a message, while the bot keeps running, when this shell's Node.js or the one pm2 runs the bot on is older than the release needs, or when the database was upgraded by a newer release, as when going back to an older release without restoring the backup first. It then warns about settings missing from `.env`, backs up the database, stops the bot, replaces the code, registers the slash commands and starts the bot again. If a step fails, it stops there, and a bot it stopped stays stopped instead of running half-updated. DEPLOYMENT.md has the steps for moving the bot to a newer Node.js.
 - `PM2_APP_NAME` in `.env` sets the bot's pm2 process name, so several bots can run on one machine. It's required: add `PM2_APP_NAME=possydeadlock` to an existing `.env` to keep the current name. `update.sh` refuses to run when a pm2 process with that name runs from a different folder.
 - `docs/UPGRADING.md` lists what to do when upgrading to each release, beyond running `update.sh`: new settings, manual steps and Discord Developer Portal changes, or "No manual steps." Each release's notes now include its upgrade steps under **Upgrading**.
+- The bot can be added to your Discord account as well as to a server. Added to your account, `/heroes`, `/steam` and `/help` work in DMs with the bot and in servers that haven't added it. There, replies are always private, and choosing `Public` adds a note that public replies only work in servers with the bot. In DMs, replies are normal messages. `/steam list-linked` outside servers with the bot lists the servers you're listed in instead of a server's members. The General topic of `/help` has a link for adding the bot. See UPGRADING.md for the Developer Portal settings this needs.
 
 ### Changed
 
@@ -35,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Stopping or restarting the bot now shuts it down cleanly: it stops its scheduled jobs, disconnects from Discord and closes the database, so recent writes are moved from `database.sqlite-wal` into `database.sqlite`.
 - Error logs now include the stack trace, showing where the error happened, and errors that aren't standard error objects are logged instead of left out.
 - When the bot is removed from a server, it deletes that server's news settings and seen posts. Servers it was removed from while offline are cleaned up on the next start, including the first start after upgrading. If the bot is invited back, it starts fresh: the old news channel and ping role are gone, and `/news set-channel` skips the posts already in the feeds again. Steam links are kept, since they belong to users, not servers.
+- `/news` no longer shows up in DMs with the bot, where it couldn't do anything. Every command now sets where it can be installed and used instead of relying on Discord's defaults.
+- Command log lines now say where the command was used: the server ID, the server ID with `not added` for a server that hasn't added the bot, or `DM`.
 
 ### Fixed
 

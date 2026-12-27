@@ -1,8 +1,9 @@
 import {
     ActionRowBuilder,
+    ApplicationIntegrationType,
     ChatInputCommandInteraction,
     EmbedBuilder,
-    MessageFlags,
+    InteractionContextType,
     SlashCommandBuilder,
     StringSelectMenuBuilder,
     StringSelectMenuInteraction,
@@ -14,10 +15,12 @@ import { buildNewsHelpEmbed } from './news.js';
 import { buildHeroesHelpEmbed } from './heroes.js';
 import { buildDeadlockApiHelpEmbed } from './deadlockApi.js';
 import { buildSteamHelpEmbed } from './steam.js';
+import { logPrefix } from '../../utils/interactionLocation.js';
+import { getPrivateReplyFlags } from '../../utils/visibility.js';
 
 const TOPIC_SELECT_ID = 'help:topic';
 
-const EMBED_BUILDERS: Record<string, () => EmbedBuilder> = {
+const EMBED_BUILDERS: Record<string, (applicationId: string) => EmbedBuilder> = {
     general: buildGeneralEmbed,
     'deadlock-api': buildDeadlockApiHelpEmbed,
     heroes: buildHeroesHelpEmbed,
@@ -52,6 +55,11 @@ export default {
     data: new SlashCommandBuilder()
         .setName('help')
         .setDescription('Show help and command information')
+        .setIntegrationTypes(
+            ApplicationIntegrationType.GuildInstall,
+            ApplicationIntegrationType.UserInstall,
+        )
+        .setContexts(InteractionContextType.Guild, InteractionContextType.BotDM)
         .addStringOption((option) =>
             option
                 .setName('topic')
@@ -63,11 +71,11 @@ export default {
         const topic = interaction.options.getString('topic') ?? 'general';
         const embedBuilder = EMBED_BUILDERS[topic] ?? buildGeneralEmbed;
 
-        logger.info(`[${interaction.guildId}] ${interaction.user.tag} viewed help (${topic})`);
+        logger.info(`${logPrefix(interaction)} ${interaction.user.tag} viewed help (${topic})`);
         await interaction.reply({
-            embeds: [embedBuilder()],
+            embeds: [embedBuilder(interaction.client.application.id)],
             components: [buildTopicSelectRow(topic)],
-            flags: MessageFlags.Ephemeral,
+            flags: getPrivateReplyFlags(interaction),
         });
     },
 
@@ -76,7 +84,7 @@ export default {
         const embedBuilder = EMBED_BUILDERS[topic] ?? buildGeneralEmbed;
 
         await interaction.update({
-            embeds: [embedBuilder()],
+            embeds: [embedBuilder(interaction.client.application.id)],
             components: [buildTopicSelectRow(topic)],
         });
     },
