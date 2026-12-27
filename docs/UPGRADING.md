@@ -66,6 +66,10 @@ To go back: `pm2 delete possydeadlock`, then in `~/PossyDeadlock-old` run `npm r
 
 From then on, update with `./scripts/update.sh`.
 
+### Discord Developer Portal
+
+- To let users add the bot to their own account, go to **Installation** and set it up as in [DEPLOYMENT.md § Set Up Installation](DEPLOYMENT.md#2-set-up-installation): tick **User Install** and **Guild Install**, choose **Discord Provided Link**, and fill in the default install settings. The **Add the Bot** link in `/help` opens this Install Link, so it only works once it's set.
+
 ## [0.2.1] - 2026-06-21
 
 ### Manual steps
