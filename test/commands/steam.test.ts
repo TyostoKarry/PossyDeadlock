@@ -141,7 +141,7 @@ describe('/steam listing', () => {
 
 describe('/steam link', () => {
     it('links the account and says others can see it', async (t) => {
-        captureConsole(t);
+        const output = captureConsole(t);
         const user = newUser();
         const reply = privateReply(await run('link', user, { strings: { steam: STEAM_ID_64 } }));
         assert.equal(
@@ -149,6 +149,7 @@ describe('/steam link', () => {
             `Linked to Steam account \`${ACCOUNT_ID}\` — [profile](https://steamcommunity.com/profiles/${STEAM_ID_64}).\nOther members can see that you've linked an account with \`/steam list-linked\`.`,
         );
         assert.equal(getSteamLink(user), ACCOUNT_ID);
+        assert.match(output.log[0] ?? '', /linked their Steam account$/);
     });
 
     it('refuses to replace an existing link and says what unlinking removes', async () => {
