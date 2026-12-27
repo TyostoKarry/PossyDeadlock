@@ -157,7 +157,7 @@ describe('/steam link', () => {
         const reply = privateReply(await run('link', user, { strings: { steam: STEAM_ID_64 } }));
         assert.equal(
             payloadOf(reply).content,
-            "You're already linked to Steam account `1`, so nothing was changed. To link a different account, run `/steam unlink` first. That also removes you from every server's `/steam list-linked`.",
+            "Your Discord account is already linked to Steam account `1`. To be listed in a server, run `/steam link` there with that account. To link a different one, run `/steam unlink` first, which also removes you from every server's `/steam list-linked`.",
         );
         assert.equal(getSteamLink(user), 1);
     });

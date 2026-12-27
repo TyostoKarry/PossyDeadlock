@@ -14,7 +14,7 @@ const handleExistingLink = (
     accountId: number,
 ): string => {
     if (existingLink !== accountId) {
-        return `You're already linked to Steam account \`${existingLink}\`, so nothing was changed. To link a different account, run \`/steam unlink\` first. That also removes you from every server's \`/steam list-linked\`.`;
+        return `Your Discord account is already linked to Steam account \`${existingLink}\`. To be listed in a server, run \`/steam link\` there with that account. To link a different one, run \`/steam unlink\` first, which also removes you from every server's \`/steam list-linked\`.`;
     }
 
     if (!interaction.inCachedGuild()) {
