@@ -222,14 +222,14 @@ describe('Steam links', () => {
 describe('Steam link servers', () => {
     it('list a linked user in a server once, however often they are added', () => {
         addSteamLink('listed-1', 1);
-        addSteamLinkGuild('listed-1', 'guild-listed-1');
-        addSteamLinkGuild('listed-1', 'guild-listed-1');
+        assert.equal(addSteamLinkGuild('listed-1', 'guild-listed-1'), true);
+        assert.equal(addSteamLinkGuild('listed-1', 'guild-listed-1'), false);
 
         assert.deepEqual(getSteamLinkGuildUserIds('guild-listed-1'), ['listed-1']);
     });
 
     it('ignore users without a link', () => {
-        addSteamLinkGuild('listed-unlinked', 'guild-listed-2');
+        assert.equal(addSteamLinkGuild('listed-unlinked', 'guild-listed-2'), false);
 
         assert.deepEqual(getSteamLinkGuildUserIds('guild-listed-2'), []);
     });

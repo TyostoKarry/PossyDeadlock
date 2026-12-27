@@ -351,12 +351,15 @@ export const deleteSteamLink = (discordUserId: string): boolean =>
         );
     });
 
-export const addSteamLinkGuild = (discordUserId: string, guildId: string): void => {
-    db.prepare(
-        `INSERT OR IGNORE INTO steam_link_guilds (discord_user_id, guild_id)
-         SELECT discord_user_id, ? FROM steam_links WHERE discord_user_id = ?`,
-    ).run(guildId, discordUserId);
-};
+export const addSteamLinkGuild = (discordUserId: string, guildId: string): boolean =>
+    Number(
+        db
+            .prepare(
+                `INSERT OR IGNORE INTO steam_link_guilds (discord_user_id, guild_id)
+            SELECT discord_user_id, ? FROM steam_links WHERE discord_user_id = ?`,
+            )
+            .run(guildId, discordUserId).changes,
+    ) > 0;
 
 export const getSteamLinkGuildUserIds = (guildId: string): string[] =>
     (
