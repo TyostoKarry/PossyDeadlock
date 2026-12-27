@@ -18,7 +18,7 @@ import { getPrivateReplyFlags } from '../../utils/visibility.js';
 
 const TOPIC_SELECT_ID = 'help:topic';
 
-const EMBED_BUILDERS: Record<string, () => EmbedBuilder> = {
+const EMBED_BUILDERS: Record<string, (applicationId: string) => EmbedBuilder> = {
     general: buildGeneralEmbed,
     'deadlock-api': buildDeadlockApiHelpEmbed,
     heroes: buildHeroesHelpEmbed,
@@ -66,7 +66,7 @@ export default {
 
         logger.info(`${logPrefix(interaction)} ${interaction.user.tag} viewed help (${topic})`);
         await interaction.reply({
-            embeds: [embedBuilder()],
+            embeds: [embedBuilder(interaction.client.application.id)],
             components: [buildTopicSelectRow(topic)],
             flags: getPrivateReplyFlags(interaction),
         });
@@ -77,7 +77,7 @@ export default {
         const embedBuilder = EMBED_BUILDERS[topic] ?? buildGeneralEmbed;
 
         await interaction.update({
-            embeds: [embedBuilder()],
+            embeds: [embedBuilder(interaction.client.application.id)],
             components: [buildTopicSelectRow(topic)],
         });
     },

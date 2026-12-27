@@ -93,6 +93,27 @@ describe('/help', () => {
         assert.match(field?.value ?? '', /`all` .* every 15 minutes/);
     });
 
+    it("links to adding the bot with the bot's own application ID", async (t) => {
+        captureConsole(t);
+        const field = embedOf(await showHelp()).fields?.find(({ name }) => name === 'Add the Bot');
+        assert.match(
+            field?.value ?? '',
+            /\(https:\/\/discord\.com\/oauth2\/authorize\?client_id=app-1\)/,
+        );
+    });
+
+    it('says news works only in servers that have added the bot', async (t) => {
+        captureConsole(t);
+        assert.match(
+            embedOf(await showHelp('news')).description ?? '',
+            /servers that have added the bot/,
+        );
+        const field = embedOf(await showHelp()).fields?.find(
+            ({ name }) => name === 'Command Groups',
+        );
+        assert.match(field?.value ?? '', /\*\*News\*\* — .*in servers with the bot/);
+    });
+
     it('switches topic from the menu', async () => {
         const response = await selectTopic('steam');
         assert.equal(response.method, 'update');

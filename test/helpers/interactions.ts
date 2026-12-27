@@ -64,6 +64,7 @@ const create = <T>(kind: Kind, options: FakeOptions): FakeInteraction<T> => {
         user: { id: options.userId ?? 'user-1', tag: 'user#0001' },
         client: {
             user: { username: 'PossyDeadlock' },
+            application: { id: 'app-1' },
             guilds: { cache: new Map(Object.entries(options.botGuilds ?? {})) },
         },
         get replied(): boolean {

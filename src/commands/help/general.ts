@@ -1,7 +1,10 @@
 import { EmbedBuilder } from 'discord.js';
 import { VERSION } from '../../utils/version.js';
 
-export const buildGeneralEmbed = (): EmbedBuilder =>
+export const buildInstallUrl = (applicationId: string): string =>
+    `https://discord.com/oauth2/authorize?client_id=${applicationId}`;
+
+export const buildGeneralEmbed = (applicationId: string): EmbedBuilder =>
     new EmbedBuilder()
         .setTitle('PossyDeadlock Help')
         .setDescription('A Discord bot for Deadlock — news, patch notes, and hero analytics.')
@@ -13,7 +16,11 @@ export const buildGeneralEmbed = (): EmbedBuilder =>
             },
             {
                 name: 'Command Groups',
-                value: '- **News** — patch notes & config (Manage Server)\n- **Heroes** — hero stats, matchups, and lookups\n- **Steam** — link your Steam account',
+                value: '- **News** — patch notes & config, in servers with the bot (Manage Server)\n- **Heroes** — hero stats, matchups, and lookups\n- **Steam** — link your Steam account',
+            },
+            {
+                name: 'Add the Bot',
+                value: `[Add it](${buildInstallUrl(applicationId)}) to a server, or to your account to use \`/heroes\`, \`/steam\` and \`/help\` in DMs too.`,
             },
         )
         .setFooter({
