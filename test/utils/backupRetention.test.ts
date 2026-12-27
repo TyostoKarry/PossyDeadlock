@@ -1,6 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseBackupDate, selectBackupsToKeep } from '../../src/utils/backupRetention.js';
+import {
+    parseBackupDate,
+    selectBackupsToKeep,
+    selectExpiredManualBackups,
+} from '../../src/utils/backupRetention.js';
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
@@ -147,5 +151,24 @@ describe('selectBackupsToKeep', () => {
         assert.ok(!result.includes('notes.txt'));
         assert.ok(!result.includes('database.sqlite'));
         assert.equal(result.length, 3);
+    });
+});
+
+describe('selectExpiredManualBackups', () => {
+    const now = new Date('2026-12-30T05:00:00.000Z');
+
+    it('selects backups older than 60 days', () => {
+        const expired = backupName('2026-10-31T04:59:59.999Z');
+        const files = [
+            expired,
+            backupName('2026-10-31T05:00:00.000Z'), // exactly 60 days old
+            backupName('2026-12-29T05:00:00.000Z'),
+        ];
+        assert.deepEqual(selectExpiredManualBackups(files, now), [expired]);
+    });
+
+    it('never selects files that are not backups', () => {
+        const files = ['notes.txt', 'database.sqlite', 'database-before-reset.sqlite'];
+        assert.deepEqual(selectExpiredManualBackups(files, now), []);
     });
 });
