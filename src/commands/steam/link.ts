@@ -28,12 +28,15 @@ export const handleLink = async (interaction: ChatInputCommandInteraction): Prom
     }
 
     addSteamLink(interaction.user.id, accountId);
-    addSteamLinkGuild(interaction.user.id, interaction.guildId!);
+    if (interaction.inCachedGuild()) addSteamLinkGuild(interaction.user.id, interaction.guildId);
     logger.info(
-        `[${logPrefix(interaction)} ${interaction.user.tag} linked Steam account ${accountId}`,
+        `${logPrefix(interaction)} ${interaction.user.tag} linked Steam account ${accountId}`,
     );
+    const listingNote = interaction.inCachedGuild()
+        ? "Other members can see that you've linked an account with `/steam list-linked`."
+        : 'Run `/steam link` in a server with the bot to appear in its `/steam list-linked`.';
     await interaction.reply({
-        content: `Linked to Steam account \`${accountId}\` — [profile](${buildSteamProfileUrl(accountId)}).\nOther members can see that you've linked an account with \`/steam list-linked\`.`,
+        content: `Linked to Steam account \`${accountId}\` — [profile](${buildSteamProfileUrl(accountId)}).\n${listingNote}`,
         flags: getPrivateReplyFlags(interaction),
     });
 };
