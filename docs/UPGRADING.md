@@ -62,6 +62,13 @@ This is the first release with a ready-to-run bundle. A server that runs an earl
 
 6. Check `pm2 logs possydeadlock` for `Ready!`. `npm run deploy` already upgraded the database, so its log showed the `DB: applied migration N` lines. The first official news check marks the current official posts as seen without posting them, so it's normal that nothing is posted right away.
 
+7. Set up log rotation as in [DEPLOYMENT.md § Set up log rotation](DEPLOYMENT.md#5-set-up-log-rotation). The bot now logs to `logs/possydeadlock.log` in its own folder. The old logs are never rotated or deleted, so once you no longer need them, delete them:
+
+   ```bash
+   ls ~/.pm2/logs/possydeadlock-{out,error}*.log
+   rm ~/.pm2/logs/possydeadlock-{out,error}*.log
+   ```
+
 To go back: `pm2 delete possydeadlock`, then in `~/PossyDeadlock-old` run `npm run deploy` and `pm2 start ecosystem.config.cjs`, then `pm2 save`. The old folder still has its own database, from before the switch.
 
 From then on, update with `./scripts/update.sh`.

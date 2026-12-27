@@ -4,7 +4,7 @@ The bot runs on the server from a release bundle: a tarball attached to each [Gi
 
 ## Prerequisites
 
-- A Linux server
+- A Linux server, with an encrypted disk: the database, backups and logs hold Discord and Steam account data, and the bot doesn't encrypt them itself. Many hosting providers encrypt disks by default.
 - Node.js >= 24.22.1
 - npm >= 11.10.0
 - [pm2](https://pm2.keymetrics.io/) for process management
@@ -93,6 +93,23 @@ pm2 startup
 `pm2 save` persists the process list so it survives reboots. `pm2 startup` generates a startup script so pm2 itself starts on boot.
 
 pm2 reads `ecosystem.config.cjs` only on `pm2 start ecosystem.config.cjs`. To rename the process later, change `PM2_APP_NAME`, run `pm2 delete <old name>`, then start it again with `pm2 start ecosystem.config.cjs` and `pm2 save`.
+
+### 5. Set up log rotation
+
+The bot's log contains Discord usernames and server IDs, and pm2 never deletes logs by itself. [PRIVACY.md](PRIVACY.md) says logs are kept for about 30 days, so set up [pm2-logrotate](https://github.com/keymetrics/pm2-logrotate) once per server:
+
+```bash
+pm2 install pm2-logrotate
+pm2 set pm2-logrotate:retain 30
+pm2 set pm2-logrotate:max_size 100M
+pm2 set pm2-logrotate:compress true
+```
+
+It starts a new log file every day at midnight and keeps the 30 newest old ones. Check the settings with `pm2 conf pm2-logrotate`.
+
+- The settings apply to every app pm2 runs on the server, not only the bot.
+- `retain` counts files, not days, and empty logs aren't rotated. That's why `ecosystem.config.cjs` writes output and errors to one file, `logs/<PM2_APP_NAME>.log` in the bot's folder: the bot logs something every day, so 30 files are about 30 days.
+- A log that reaches `max_size` is rotated early and also counts as a file. 100M is far more than the bot logs in a day, so that shouldn't happen; a small size would shorten the 30 days.
 
 ### Stopping and crashes
 
@@ -207,7 +224,7 @@ Automatic backups leave out the tables that are rebuilt daily from deadlock-api.
 npm run backup
 ```
 
-This writes a full copy of the database, including the daily-rebuilt tables, to `data/backups/manual/database-<timestamp>.sqlite`. Take one before anything risky, such as manual edits. `update.sh` takes one before every update. Manual backups are never deleted automatically; remove them by hand when you no longer need them.
+This writes a full copy of the database, including the daily-rebuilt tables, to `data/backups/manual/database-<timestamp>.sqlite`. Take one before anything risky, such as manual edits. `update.sh` takes one before every update. The bot's daily backup job deletes manual backups older than 60 days, since they hold Steam links that users may have deleted since. To keep one for longer, copy it out of the folder, and delete the copy when you no longer need it.
 
 The first start after upgrading to WAL mode switches the database over, so don't run `backup` or `clear-seen` at the same moment.
 
@@ -222,7 +239,7 @@ pm2 start <name>
 
 `<name>` is the `PM2_APP_NAME` from `.env`. Remove the leftover `-wal` and `-shm` files before starting. Otherwise SQLite applies the old log to the restored file, which can corrupt it.
 
-All backups are stored on the same disk as the database. They protect against corruption and bad migrations, not against losing the server, so copy important backups somewhere else.
+All backups are stored on the same disk as the database. They protect against corruption and bad migrations, not against losing the server, so copy important backups somewhere else. Copies hold user data too, so keep them encrypted and delete old ones.
 
 ## Hero Data
 
