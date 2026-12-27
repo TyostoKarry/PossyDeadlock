@@ -2,11 +2,14 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { commands } from '../../src/commands/index.js';
+import { ApplicationIntegrationType, InteractionContextType } from 'discord.js';
 
 interface CommandJson {
     name: string;
     description: string;
     options?: { name: string; type: number; options?: { name: string }[] }[];
+    integration_types?: number[];
+    contexts?: number[];
 }
 
 const SUBCOMMAND = 1;
@@ -33,6 +36,31 @@ describe('command definitions', () => {
     it('have unique names', () => {
         const names = commands.map((command) => command.data.name);
         assert.equal(new Set(names).size, names.length);
+    });
+
+    it('set where each command can be installed and used', () => {
+        const everywhere = {
+            integration_types: [
+                ApplicationIntegrationType.GuildInstall,
+                ApplicationIntegrationType.UserInstall,
+            ],
+            contexts: [InteractionContextType.Guild, InteractionContextType.BotDM],
+        };
+        const installs = Object.fromEntries(
+            commands.map((command) => {
+                const { name, integration_types, contexts } = command.data.toJSON() as CommandJson;
+                return [name, { integration_types, contexts }];
+            }),
+        );
+        assert.deepEqual(installs, {
+            help: everywhere,
+            heroes: everywhere,
+            steam: everywhere,
+            news: {
+                integration_types: [ApplicationIntegrationType.GuildInstall],
+                contexts: [InteractionContextType.Guild],
+            },
+        });
     });
 
     it('register the expected subcommands', () => {

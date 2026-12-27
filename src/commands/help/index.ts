@@ -1,7 +1,9 @@
 import {
     ActionRowBuilder,
+    ApplicationIntegrationType,
     ChatInputCommandInteraction,
     EmbedBuilder,
+    InteractionContextType,
     SlashCommandBuilder,
     StringSelectMenuBuilder,
     StringSelectMenuInteraction,
@@ -53,6 +55,11 @@ export default {
     data: new SlashCommandBuilder()
         .setName('help')
         .setDescription('Show help and command information')
+        .setIntegrationTypes(
+            ApplicationIntegrationType.GuildInstall,
+            ApplicationIntegrationType.UserInstall,
+        )
+        .setContexts(InteractionContextType.Guild, InteractionContextType.BotDM)
         .addStringOption((option) =>
             option
                 .setName('topic')

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { InteractionContextType, MessageFlags } from 'discord.js';
+import { MessageFlags } from 'discord.js';
 import steam from '../../src/commands/steam/index.js';
 import {
     addSteamLink,
@@ -78,12 +78,6 @@ const botServer = (name: string, memberIds: string[]): unknown => ({
         fetch: async ({ user }: { user: string[] }): Promise<Map<string, { id: string }>> =>
             new Map(memberIds.filter((id) => user.includes(id)).map((id) => [id, { id }])),
     },
-});
-
-describe('/steam', () => {
-    it('can only be used in servers', () => {
-        assert.deepEqual(steam.data.toJSON().contexts, [InteractionContextType.Guild]);
-    });
 });
 
 describe('/steam listing', () => {

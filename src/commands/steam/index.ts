@@ -1,4 +1,5 @@
 import {
+    ApplicationIntegrationType,
     ChatInputCommandInteraction,
     InteractionContextType,
     SlashCommandBuilder,
@@ -13,7 +14,11 @@ export default {
     data: new SlashCommandBuilder()
         .setName('steam')
         .setDescription('Link your Steam account to your Discord account')
-        .setContexts(InteractionContextType.Guild)
+        .setIntegrationTypes(
+            ApplicationIntegrationType.GuildInstall,
+            ApplicationIntegrationType.UserInstall,
+        )
+        .setContexts(InteractionContextType.Guild, InteractionContextType.BotDM)
         .addSubcommand((sub) =>
             sub
                 .setName('link')
