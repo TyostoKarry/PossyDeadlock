@@ -189,7 +189,9 @@ Link your Steam account to your Discord account. You can only link your own acco
 
 Custom profile URLs (`steamcommunity.com/id/…`) aren't supported. You can find your SteamID64 at [store.steampowered.com/account](https://store.steampowered.com/account). The ID is only checked for format, not looked up on Steam, so double-check the profile preview in the reply.
 
-If you're already linked, the command refuses and asks you to run `/steam unlink` first.
+The link belongs to your Discord account and is the same in every server, but you're only listed in the servers where you run `/steam link`. To be listed in another server, run it there with the same account: it keeps your existing link and lists you. `/steam show` shows your account ID if you need it.
+
+If you enter a different account than the one you're linked to, nothing changes. To switch accounts, run `/steam unlink` first.
 
 Other members of this server can see that you've linked an account with `/steam list-linked`. Your Steam ID isn't shown there. In a DM or a server that hasn't added the bot, the link works the same, but you aren't listed anywhere: run `/steam link` in a server with the bot to be listed in its `/steam list-linked`.
 
@@ -202,7 +204,7 @@ Other members of this server can see that you've linked an account with `/steam 
 
 ## `/steam unlink`
 
-Remove your linked Steam account. The link is deleted completely, and you're no longer listed in any server's `/steam list-linked`.
+Remove your linked Steam account. The link is deleted completely, and you're no longer listed in any server's `/steam list-linked`. If you link again, run `/steam link` in each server where you want to be listed.
 
 No options.
 
@@ -210,7 +212,7 @@ No options.
 
 ## `/steam show`
 
-Show your linked Steam account: its account ID and SteamID64, with a link to the Steam profile.
+Show your linked Steam account: its account ID and SteamID64, with a link to the Steam profile. In a server with the bot, it also says whether you're listed in its `/steam list-linked`, and how to be listed if you aren't.
 
 No options.
 
@@ -218,7 +220,7 @@ No options.
 
 ## `/steam list-linked`
 
-List the members of this server who have linked a Steam account, shown as mentions (nobody is pinged). Steam IDs aren't shown. Links are per Discord account, not per server. A member is listed after using `/steam link` in this server. If you linked in another server, run `/steam link` here too: it keeps your existing link and lists you. Any other `/steam` command here, such as `show`, also lists you. You stop being listed when you leave the server. Shows up to 100 members.
+List the members of this server who have linked a Steam account, shown as mentions (nobody is pinged). Steam IDs aren't shown. A member is listed after using `/steam link` in this server. If you linked in another server, run `/steam link` here too: it keeps your existing link and lists you. Other `/steam` commands don't list you. You stop being listed when you leave the server. Shows up to 100 members.
 
 In a DM or a server that hasn't added the bot, it lists the servers you're listed in instead. Servers you've left are removed from the list.
 

@@ -10,7 +10,7 @@ export const buildSteamHelpEmbed = (): EmbedBuilder =>
         .addFields(
             {
                 name: '/steam link <steam>',
-                value: 'Link your Steam account using your account ID, SteamID64, or a `steamcommunity.com/profiles/…` link.',
+                value: 'Link your Steam account using your account ID, SteamID64, or a `steamcommunity.com/profiles/…` link. Run it in each server where you want to be listed in `/steam list-linked`.',
             },
             {
                 name: '/steam unlink',
@@ -18,7 +18,7 @@ export const buildSteamHelpEmbed = (): EmbedBuilder =>
             },
             {
                 name: '/steam show',
-                value: 'Show your linked Steam account.',
+                value: 'Show your linked Steam account and whether you are listed in this server.',
             },
             {
                 name: '/steam list-linked',
