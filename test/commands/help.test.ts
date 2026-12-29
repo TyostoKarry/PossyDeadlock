@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test';
+import { describe, it, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { MessageFlags } from 'discord.js';
 import help from '../../src/commands/help/index.js';
@@ -20,7 +20,24 @@ const TITLES: Record<string, string> = {
     heroes: '/heroes Commands',
     news: '/news Commands',
     steam: '/steam Commands',
+    privacy: 'Privacy',
 };
+
+// Sets the policy links for one test. An empty string is a setting left empty in .env.
+const setPolicyUrls = (t: TestContext, privacyUrl: string, termsUrl: string): void => {
+    const before = { PRIVACY_URL: process.env.PRIVACY_URL, TERMS_URL: process.env.TERMS_URL };
+    t.after(() => {
+        for (const [name, value] of Object.entries(before)) {
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+        }
+    });
+    process.env.PRIVACY_URL = privacyUrl;
+    process.env.TERMS_URL = termsUrl;
+};
+
+const fieldValue = (response: CommandResponse, fieldName: string): string =>
+    embedOf(response).fields?.find(({ name }) => name === fieldName)?.value ?? '';
 
 const showHelp = async (topic?: string): Promise<CommandResponse> => {
     const { interaction, responses } = chatInput({
@@ -112,6 +129,49 @@ describe('/help', () => {
             ({ name }) => name === 'Command Groups',
         );
         assert.match(field?.value ?? '', /\*\*News\*\* — .*in servers with the bot/);
+    });
+
+    it('links the policy and terms of whoever runs the bot', async (t) => {
+        captureConsole(t);
+        setPolicyUrls(t, 'https://example.com/privacy', 'https://example.com/terms');
+        const links =
+            '[Privacy Policy](https://example.com/privacy) • [Terms of Service](https://example.com/terms)';
+
+        assert.equal(fieldValue(await showHelp('privacy'), 'Policy and Terms'), links);
+        assert.ok(fieldValue(await showHelp(), 'Privacy').endsWith(`\n${links}`));
+    });
+
+    it('links only the one that is set', async (t) => {
+        captureConsole(t);
+        setPolicyUrls(t, 'https://example.com/privacy', '');
+        assert.equal(
+            fieldValue(await showHelp('privacy'), 'Policy and Terms'),
+            '[Privacy Policy](https://example.com/privacy)',
+        );
+    });
+
+    it('says so when no policy is linked, without linking anyone else', async (t) => {
+        captureConsole(t);
+        setPolicyUrls(t, '', '');
+        assert.match(
+            fieldValue(await showHelp('privacy'), 'Policy and Terms'),
+            /^Whoever runs this bot has not linked/,
+        );
+        assert.equal(
+            fieldValue(await showHelp(), 'Privacy'),
+            'See what the bot stores and how to delete it with `/help topic:Privacy`.',
+        );
+    });
+
+    it('says how to delete your data', async (t) => {
+        captureConsole(t);
+        assert.match(fieldValue(await showHelp('privacy'), 'Delete your data'), /`\/steam unlink`/);
+    });
+
+    it('switches to the Privacy topic from the menu', async () => {
+        const response = await selectTopic('privacy');
+        assert.equal(embedOf(response).title, 'Privacy');
+        assert.equal(menuOf(response).selected, 'privacy');
     });
 
     it('switches topic from the menu', async () => {

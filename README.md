@@ -28,6 +28,7 @@ Available to everyone. Replies are only visible to you.
 | `/help topic:Heroes` | Show a quick reference for `/heroes` commands. |
 | `/help topic:News` | Show a quick reference for `/news` commands. |
 | `/help topic:Steam` | Show a quick reference for `/steam` commands. |
+| `/help topic:Privacy` | Show what the bot stores and how to delete it. |
 
 Includes a dropdown to switch between topics without re-running the command.
 
@@ -84,3 +85,9 @@ Each [release](https://github.com/TyostoKarry/PossyDeadlock/releases) comes with
 - [docs/UPGRADING.md](docs/UPGRADING.md) — what to do when upgrading to each release
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — workflow for issues, branches, commits, and PRs
 - [docs/RELEASING.md](docs/RELEASING.md) — how to cut and deploy a release
+
+## Privacy and Terms
+
+These cover the bot run by TyostoKarry. If you run your own copy, you need your own privacy policy and terms, with your own name and contact.
+
+The bot stores your Discord user ID only if you link your Steam account, and `/steam unlink` deletes it. See the [Privacy Policy](docs/PRIVACY.md) for everything it stores and how to delete it, and the [Terms of Service](docs/TERMS.md) for using it.

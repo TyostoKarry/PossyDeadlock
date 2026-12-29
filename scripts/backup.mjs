@@ -1,5 +1,5 @@
 // Writes a full, consistent copy of the database with VACUUM INTO to data/backups/manual/,
-// safe while the bot is running. Manual backups are never pruned automatically.
+// safe while the bot is running. The bot's backup job deletes them after 60 days.
 // Usage: node scripts/backup.mjs <database path>
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';

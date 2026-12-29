@@ -5,7 +5,7 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import cron from 'node-cron';
-import { runBackup, startBackupJob } from '../../src/jobs/backupJob.js';
+import { deleteExpiredManualBackups, runBackup, startBackupJob } from '../../src/jobs/backupJob.js';
 import { selectBackupsToKeep } from '../../src/utils/backupRetention.js';
 import { captureConsole } from '../helpers/console.js';
 
@@ -95,5 +95,41 @@ describe('backup job', () => {
         assert.equal(schedule.mock.calls[0]?.arguments[0], '0 5 * * *');
         assert.equal(output.log.length, 1);
         assert.match(output.log[0] ?? '', /Backup job started/);
+    });
+});
+
+describe('expired manual backups', () => {
+    const daysAgo = (days: number): Date => new Date(Date.now() - days * DAY_IN_MS);
+
+    it('are deleted, leaving newer backups, other environments and unrelated files', (t) => {
+        const output = captureConsole(t);
+        const dir = tempDir(t);
+        const expired = backupName(daysAgo(61));
+        const kept = [
+            backupName(daysAgo(59)),
+            backupName(daysAgo(61), 'database.dev-'),
+            'database-before-reset.sqlite',
+            'notes.txt',
+        ];
+        for (const file of [expired, ...kept]) writeFileSync(join(dir, file), '');
+
+        deleteExpiredManualBackups(dir);
+        assert.deepEqual(readdirSync(dir).sort(), kept.sort());
+        assert.match(output.log[0] ?? '', /removed 1 expired manual backups$/);
+    });
+
+    it('does nothing when there are no manual backups yet', (t) => {
+        const output = captureConsole(t);
+        deleteExpiredManualBackups(join(tempDir(t), 'manual'));
+        assert.deepEqual([...output.log, ...output.error], []);
+    });
+
+    it('logs a failure instead of throwing', (t) => {
+        const output = captureConsole(t);
+        const notAFolder = join(tempDir(t), 'file');
+        writeFileSync(notAFolder, '');
+
+        assert.doesNotThrow(() => deleteExpiredManualBackups(notAFolder));
+        assert.match(output.error[0] ?? '', /Failed to remove expired manual backups/);
     });
 });

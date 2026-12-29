@@ -22,15 +22,16 @@ Show help and command information. Only visible to you.
 
 | Option | Required | Description |
 |---|---|---|
-| `topic` | No | `General` (default), `Deadlock API`, `Heroes`, `News`, or `Steam`. Shows a quick reference for that topic. |
+| `topic` | No | `General` (default), `Deadlock API`, `Heroes`, `News`, `Steam`, or `Privacy`. Shows a quick reference for that topic. |
 
 Includes a dropdown to switch between topics without re-running the command.
 
-The General topic links to adding the bot to a server or to your account.
+The General topic links to adding the bot to a server or to your account. The Privacy topic says what the bot stores and how to delete it. Both link the privacy policy and terms of service of whoever runs the bot, if they've set them.
 
 **Examples:**
 - `/help` — shows general info, data sources, a list of command groups, and the link for adding the bot
 - `/help topic:Heroes` — shows a quick reference for `/heroes` commands
+- `/help topic:Privacy` — shows what the bot stores and how to delete it
 
 ---
 

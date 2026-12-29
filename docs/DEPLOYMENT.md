@@ -4,7 +4,7 @@ The bot runs on the server from a release bundle: a tarball attached to each [Gi
 
 ## Prerequisites
 
-- A Linux server
+- A Linux server, with an encrypted disk: the database, backups and logs hold Discord and Steam account data, and the bot doesn't encrypt them itself. Many hosting providers encrypt disks by default.
 - Node.js >= 24.22.1
 - npm >= 11.10.0
 - [pm2](https://pm2.keymetrics.io/) for process management
@@ -69,12 +69,15 @@ DISCORD_TOKEN=your_prod_bot_token_here
 CLIENT_ID=your_prod_bot_client_id_here
 ENVIRONMENT=production
 PM2_APP_NAME=possydeadlock
+PRIVACY_URL=
+TERMS_URL=
 ```
 
 - **DISCORD_TOKEN**: [Discord Developer Portal](https://discord.com/developers/applications) → Your App → **Bot** → Token → Reset Token
 - **CLIENT_ID**: [Discord Developer Portal](https://discord.com/developers/applications) → Your App → **General Information** → Application ID
 - **ENVIRONMENT**: set to `production` to use `data/database.sqlite`
 - **PM2_APP_NAME**: the name of the bot's pm2 process. Required: `ecosystem.config.cjs` refuses to load without it. Each bot on the same machine needs its own name; see [Running a second instance](#running-a-second-instance).
+- **PRIVACY_URL** and **TERMS_URL**: links to your own privacy policy and terms, shown in `/help`. Optional; see [Privacy Policy and Terms](#privacy-policy-and-terms).
 
 ### 3. Register slash commands
 
@@ -94,11 +97,45 @@ pm2 startup
 
 pm2 reads `ecosystem.config.cjs` only on `pm2 start ecosystem.config.cjs`. To rename the process later, change `PM2_APP_NAME`, run `pm2 delete <old name>`, then start it again with `pm2 start ecosystem.config.cjs` and `pm2 save`.
 
+### 5. Set up log rotation
+
+The bot's log contains Discord usernames and server IDs, and pm2 never deletes logs by itself. To keep them for about 30 days, set up [pm2-logrotate](https://github.com/keymetrics/pm2-logrotate) once per server:
+
+```bash
+pm2 install pm2-logrotate
+pm2 set pm2-logrotate:retain 30
+pm2 set pm2-logrotate:max_size 100M
+pm2 set pm2-logrotate:compress true
+```
+
+It starts a new log file every day at midnight and keeps the 30 newest old ones. Check the settings with `pm2 conf pm2-logrotate`.
+
+- The settings apply to every app pm2 runs on the server, not only the bot.
+- `retain` counts files, not days, and empty logs aren't rotated. That's why `ecosystem.config.cjs` writes output and errors to one file, `logs/<PM2_APP_NAME>.log` in the bot's folder: the bot logs something every day, so 30 files are about 30 days.
+- A log that reaches `max_size` is rotated early and also counts as a file. 100M is far more than the bot logs in a day, so that shouldn't happen; a small size would shorten the 30 days.
+
 ### Stopping and crashes
 
 `pm2 stop` and `pm2 restart` shut the bot down cleanly: it stops its scheduled jobs, disconnects from Discord and closes the database, which moves recent writes from `database.sqlite-wal` into `database.sqlite` and removes the `-wal` and `-shm` files.
 
 If the bot crashes, it logs the cause and exits, and pm2 starts it again. In `pm2 logs <name>`, a crash shows up as `[ERROR] Uncaught exception, exiting` or `[ERROR] Unhandled promise rejection, exiting`, followed by the error's stack trace. Errors from the Discord connection are only logged; the bot keeps running and reconnects by itself.
+
+## Privacy Policy and Terms
+
+The bot stores data about Discord users, and whoever runs it is responsible for that data. Discord's [Developer Terms](https://support-dev.discord.com/hc/en-us/articles/8562894815383-Discord-Developer-Terms-of-Service) require every app to have its own privacy policy, linked in the Developer Portal and easy to reach from the app.
+
+[PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) only cover the bot run by TyostoKarry. For your own copy:
+
+1. Write your own, starting from those two if you like. Change at least:
+   - the name and contact
+   - the hosting provider, its country, and whether the disk is encrypted
+   - how long logs and backups are kept, if you don't use the [log rotation](#5-set-up-log-rotation) and backup schedule described here
+   - the email provider, the dates and the links to the files' history
+2. Publish them at a public link.
+3. Set `PRIVACY_URL` and `TERMS_URL` in `.env` and restart the bot with `pm2 restart <name>`. Without them, `/help topic:Privacy` says that no policy is linked.
+4. In the Developer Portal, go to **General Information** and set **Privacy Policy URL** and **Terms of Service URL** to the same links.
+
+If you change the bot to store or send other data, update your policy too.
 
 ## npm Scripts on the Server
 
@@ -207,7 +244,7 @@ Automatic backups leave out the tables that are rebuilt daily from deadlock-api.
 npm run backup
 ```
 
-This writes a full copy of the database, including the daily-rebuilt tables, to `data/backups/manual/database-<timestamp>.sqlite`. Take one before anything risky, such as manual edits. `update.sh` takes one before every update. Manual backups are never deleted automatically; remove them by hand when you no longer need them.
+This writes a full copy of the database, including the daily-rebuilt tables, to `data/backups/manual/database-<timestamp>.sqlite`. Take one before anything risky, such as manual edits. `update.sh` takes one before every update. The bot's daily backup job deletes manual backups older than 60 days, since they hold Steam links that users may have deleted since. To keep one for longer, copy it out of the folder, and delete the copy when you no longer need it.
 
 The first start after upgrading to WAL mode switches the database over, so don't run `backup` or `clear-seen` at the same moment.
 
@@ -222,7 +259,7 @@ pm2 start <name>
 
 `<name>` is the `PM2_APP_NAME` from `.env`. Remove the leftover `-wal` and `-shm` files before starting. Otherwise SQLite applies the old log to the restored file, which can corrupt it.
 
-All backups are stored on the same disk as the database. They protect against corruption and bad migrations, not against losing the server, so copy important backups somewhere else.
+All backups are stored on the same disk as the database. They protect against corruption and bad migrations, not against losing the server, so copy important backups somewhere else. Copies hold user data too, so keep them encrypted and delete old ones.
 
 ## Hero Data
 

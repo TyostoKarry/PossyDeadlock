@@ -19,11 +19,17 @@ if (!appName) {
   );
 }
 
+// One file for output and errors. pm2-logrotate keeps a number of files, not days, and skips
+// empty ones, so an error log of its own would keep lines for far longer than 30 days.
+const logFile = join(__dirname, 'logs', `${appName}.log`);
+
 module.exports = {
   apps: [{
     name: appName,
     cwd: __dirname,
     script: 'dist/index.js',
     node_args: '--env-file=.env',
+    out_file: logFile,
+    error_file: logFile,
   }]
 }

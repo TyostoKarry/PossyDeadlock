@@ -4,6 +4,7 @@ const BACKUP_FILE_PATTERN =
 const KEEP_DAILY_BACKUPS = 3;
 const KEEP_WEEKLY_BACKUPS = 2;
 const KEEP_MONTHLY_BACKUPS = 2;
+const MANUAL_BACKUP_MAX_AGE_DAYS = 60;
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
@@ -60,3 +61,13 @@ export const selectBackupsToKeep = (files: string[]): Set<string> => {
         ...firstOfNewestPeriods(backups, monthKey, KEEP_MONTHLY_BACKUPS),
     ]);
 };
+
+// Manual backups have no tiers, only a maximum age. Files that don't match the backup filename
+// pattern are never selected.
+export const selectExpiredManualBackups = (files: string[], now: Date): string[] =>
+    files.filter((filename) => {
+        const date = parseBackupDate(filename);
+        return (
+            date !== null && now.getTime() - date.getTime() > MANUAL_BACKUP_MAX_AGE_DAYS * DAY_IN_MS
+        );
+    });

@@ -55,9 +55,7 @@ export const handleLink = async (interaction: ChatInputCommandInteraction): Prom
 
     addSteamLink(interaction.user.id, accountId);
     if (interaction.inCachedGuild()) addSteamLinkGuild(interaction.user.id, interaction.guildId);
-    logger.info(
-        `${logPrefix(interaction)} ${interaction.user.tag} linked Steam account ${accountId}`,
-    );
+    logger.info(`${logPrefix(interaction)} ${interaction.user.tag} linked their Steam account`);
     const listingNote = interaction.inCachedGuild()
         ? "Other members can see that you've linked an account with `/steam list-linked`."
         : LIST_IN_SERVER_NOTE;

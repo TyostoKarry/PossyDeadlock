@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Automatic daily database backups at 05:00 to `data/backups/automatic/`, with tiered retention: the 3 newest, plus the first backup of each of the last 2 weeks and 2 months. Older automatic backups are deleted. They leave out the tables rebuilt daily from deadlock-api.com, which are refilled on startup.
-- `npm run backup` writes a full, consistent copy of the database to `data/backups/manual/`, safe to run while the bot is running. Manual backups are never deleted automatically. See the Backups section in DEPLOYMENT.md for how to restore one.
+- `npm run backup` writes a full, consistent copy of the database to `data/backups/manual/`, safe to run while the bot is running. Manual backups are deleted after 60 days, since they hold Steam links that users may have deleted since. See the Backups section in DEPLOYMENT.md for how to restore one.
 - `/steam` commands for linking your Steam account to your Discord account: `link` (by account ID, SteamID64, or profile link), `unlink`, `show`, and `list-linked` to see which members of the server have linked. You appear in a server's `list-linked` after using `/steam link` there. Your link is shared by all servers, so running it in another server keeps the link and lists you there too. All replies are only visible to you.
 - A short-lived cache for live deadlock-api lookups. Repeated lookups will be served from memory instead of calling the API again. Adds the `lru-cache` dependency.
 - Tests for the existing code with Node's built-in test runner (`npm test`), plus a `typecheck` script. CI now runs both on every pull request.
@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `PM2_APP_NAME` in `.env` sets the bot's pm2 process name, so several bots can run on one machine. It's required: add `PM2_APP_NAME=possydeadlock` to an existing `.env` to keep the current name. `update.sh` refuses to run when a pm2 process with that name runs from a different folder.
 - `docs/UPGRADING.md` lists what to do when upgrading to each release, beyond running `update.sh`: new settings, manual steps and Discord Developer Portal changes, or "No manual steps." Each release's notes now include its upgrade steps under **Upgrading**.
 - The bot can be added to your Discord account as well as to a server. Added to your account, `/heroes`, `/steam` and `/help` work in DMs with the bot and in servers that haven't added it. There, replies are always private, and choosing `Public` adds a note that public replies only work in servers with the bot. In DMs, replies are normal messages. `/steam list-linked` outside servers with the bot lists the servers you're listed in instead of a server's members. The General topic of `/help` has a link for adding the bot. See UPGRADING.md for the Developer Portal settings this needs.
+- A privacy policy (PRIVACY.md) and terms of service (TERMS.md) for the bot run by TyostoKarry. The policy says what the bot stores and logs, for how long, and how to delete it.
+- `/help topic:Privacy` shows what the bot stores and how to delete it. It and the General topic link the privacy policy and terms set with `PRIVACY_URL` and `TERMS_URL` in `.env`. Both are optional and empty by default, so anyone running their own copy links their own. See DEPLOYMENT.md.
 
 ### Changed
 
@@ -38,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When the bot is removed from a server, it deletes that server's news settings and seen posts. Servers it was removed from while offline are cleaned up on the next start, including the first start after upgrading. If the bot is invited back, it starts fresh: the old news channel and ping role are gone, and `/news set-channel` skips the posts already in the feeds again. Steam links are kept, since they belong to users, not servers.
 - `/news` no longer shows up in DMs with the bot, where it couldn't do anything. Every command now sets where it can be installed and used instead of relying on Discord's defaults.
 - Command log lines now say where the command was used: the server ID, the server ID with `not added` for a server that hasn't added the bot, or `DM`.
+- The bot's output and errors now go to one log file, `logs/<PM2_APP_NAME>.log` in its own folder, instead of two in `~/.pm2/logs`. DEPLOYMENT.md covers setting up log rotation, which keeps logs for about 30 days.
 
 ### Fixed
 

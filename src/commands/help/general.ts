@@ -1,5 +1,6 @@
 import { EmbedBuilder } from 'discord.js';
 import { VERSION } from '../../utils/version.js';
+import { buildPolicyLinks } from './privacy.js';
 
 export const buildInstallUrl = (applicationId: string): string =>
     `https://discord.com/oauth2/authorize?client_id=${applicationId}`;
@@ -21,6 +22,15 @@ export const buildGeneralEmbed = (applicationId: string): EmbedBuilder =>
             {
                 name: 'Add the Bot',
                 value: `[Add it](${buildInstallUrl(applicationId)}) to a server, or to your account to use \`/heroes\`, \`/steam\` and \`/help\` in DMs too.`,
+            },
+            {
+                name: 'Privacy',
+                value: [
+                    'See what the bot stores and how to delete it with `/help topic:Privacy`.',
+                    buildPolicyLinks(),
+                ]
+                    .filter((line) => line !== null)
+                    .join('\n'),
             },
         )
         .setFooter({
