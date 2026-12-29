@@ -56,7 +56,7 @@ ENVIRONMENT=development
 - **CLIENT_ID** — [Discord Developer Portal](https://discord.com/developers/applications) → Your App → **General Information** → Application ID
 - **ENVIRONMENT** — controls which database file is used. Set to `development` to use `database.dev.sqlite`, keeping dev data separate from production.
 
-`PM2_APP_NAME` is only read by `ecosystem.config.cjs` when running with pm2, so `.env.dev` doesn't need it.
+`PM2_APP_NAME` is only read by `ecosystem.config.cjs` when running with pm2, so `.env.dev` doesn't need it. `PRIVACY_URL` and `TERMS_URL` are optional links shown in `/help`.
 
 ## Install Dependencies
 
@@ -115,6 +115,7 @@ src/
       heroes.ts       — Heroes topic embed
       news.ts         — News topic embed
       steam.ts        — Steam topic embed
+      privacy.ts      — Privacy topic embed, and the policy links from .env
     heroes/
       index.ts        — /heroes command registration, routing, autocomplete, and button handling
       list.ts         — list subcommand (sorting and pagination)
@@ -158,7 +159,7 @@ src/
     heroes.ts         — Hero, HeroMatchup, and HeroSynergy types
   utils/
     apiCache.ts       — short-lived cache for on-demand API calls
-    backupRetention.ts — picks which automatic backups to keep
+    backupRetention.ts — picks which automatic backups to keep and which manual ones have expired
     deadlockApi.ts    — deadlock-api.com client
     formatUtils.ts    — HTML/BBCode stripping and section splitting
     interactionLocation.ts — where a command was used (server with the bot, server without it, DM) and the log prefix for it
@@ -189,7 +190,8 @@ data/
   database.dev.sqlite — development SQLite database (gitignored)
   backups/
     automatic/        — daily backups, pruned automatically (gitignored)
-    manual/           — npm run backup copies, never pruned (gitignored)
+    manual/           — npm run backup copies, deleted after 60 days (gitignored)
+logs/                 — the bot's log when run with pm2 (gitignored)
 ```
 
 The database runs in WAL mode, so `-wal` and `-shm` files may appear next to it while the bot is running. Don't delete them while the bot is running: they can hold recent writes.
@@ -242,7 +244,15 @@ When the bot is removed from a server, `src/guildCleanup.ts` deletes the server'
 
 After each backup the job deletes old automatic backups that `selectBackupsToKeep` in `src/utils/backupRetention.ts` doesn't select (3 daily, 2 weekly, 2 monthly; see DEPLOYMENT.md). Backup files are named `database-<timestamp>.sqlite`, or `database.dev-<timestamp>.sqlite` in development. The job only considers files with the current environment's prefix, and never deletes files that don't match the pattern. A failed backup is logged and never crashes the bot.
 
-`npm run backup` (`scripts/backup.mjs`) writes full copies to `data/backups/manual/`, which the job never touches.
+`npm run backup` (`scripts/backup.mjs`) writes full copies to `data/backups/manual/`. After the automatic backup, `deleteExpiredManualBackups` deletes the ones older than 60 days (`selectExpiredManualBackups`), with the same rules for prefixes and file names.
+
+## Privacy
+
+`docs/PRIVACY.md` says what the bot stores and logs, for how long, and who receives it. When a change stores, logs or sends something new, or keeps it for a different time, update `docs/PRIVACY.md` with its date, and the Privacy topic in `src/commands/help/privacy.ts`, in the same PR.
+
+- Keep Steam account IDs out of log lines: `/steam unlink` deletes the link, but not the logs.
+- The Privacy topic only says what's true for every copy of the bot. Anything that depends on who runs it, such as hosting and log retention, belongs in their policy.
+- Never add a default for `PRIVACY_URL` or `TERMS_URL`: a copy run by someone else would send its users to the wrong operator.
 
 ## Caching
 

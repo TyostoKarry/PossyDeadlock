@@ -69,12 +69,15 @@ DISCORD_TOKEN=your_prod_bot_token_here
 CLIENT_ID=your_prod_bot_client_id_here
 ENVIRONMENT=production
 PM2_APP_NAME=possydeadlock
+PRIVACY_URL=
+TERMS_URL=
 ```
 
 - **DISCORD_TOKEN**: [Discord Developer Portal](https://discord.com/developers/applications) → Your App → **Bot** → Token → Reset Token
 - **CLIENT_ID**: [Discord Developer Portal](https://discord.com/developers/applications) → Your App → **General Information** → Application ID
 - **ENVIRONMENT**: set to `production` to use `data/database.sqlite`
 - **PM2_APP_NAME**: the name of the bot's pm2 process. Required: `ecosystem.config.cjs` refuses to load without it. Each bot on the same machine needs its own name; see [Running a second instance](#running-a-second-instance).
+- **PRIVACY_URL** and **TERMS_URL**: links to your own privacy policy and terms, shown in `/help`. Optional; see [Privacy Policy and Terms](#privacy-policy-and-terms).
 
 ### 3. Register slash commands
 
@@ -96,7 +99,7 @@ pm2 reads `ecosystem.config.cjs` only on `pm2 start ecosystem.config.cjs`. To re
 
 ### 5. Set up log rotation
 
-The bot's log contains Discord usernames and server IDs, and pm2 never deletes logs by itself. [PRIVACY.md](PRIVACY.md) says logs are kept for about 30 days, so set up [pm2-logrotate](https://github.com/keymetrics/pm2-logrotate) once per server:
+The bot's log contains Discord usernames and server IDs, and pm2 never deletes logs by itself. To keep them for about 30 days, set up [pm2-logrotate](https://github.com/keymetrics/pm2-logrotate) once per server:
 
 ```bash
 pm2 install pm2-logrotate
@@ -116,6 +119,23 @@ It starts a new log file every day at midnight and keeps the 30 newest old ones.
 `pm2 stop` and `pm2 restart` shut the bot down cleanly: it stops its scheduled jobs, disconnects from Discord and closes the database, which moves recent writes from `database.sqlite-wal` into `database.sqlite` and removes the `-wal` and `-shm` files.
 
 If the bot crashes, it logs the cause and exits, and pm2 starts it again. In `pm2 logs <name>`, a crash shows up as `[ERROR] Uncaught exception, exiting` or `[ERROR] Unhandled promise rejection, exiting`, followed by the error's stack trace. Errors from the Discord connection are only logged; the bot keeps running and reconnects by itself.
+
+## Privacy Policy and Terms
+
+The bot stores data about Discord users, and whoever runs it is responsible for that data. Discord's [Developer Terms](https://support-dev.discord.com/hc/en-us/articles/8562894815383-Discord-Developer-Terms-of-Service) require every app to have its own privacy policy, linked in the Developer Portal and easy to reach from the app.
+
+[PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) only cover the bot run by TyostoKarry. For your own copy:
+
+1. Write your own, starting from those two if you like. Change at least:
+   - the name and contact
+   - the hosting provider, its country, and whether the disk is encrypted
+   - how long logs and backups are kept, if you don't use the [log rotation](#5-set-up-log-rotation) and backup schedule described here
+   - the email provider, the dates and the links to the files' history
+2. Publish them at a public link.
+3. Set `PRIVACY_URL` and `TERMS_URL` in `.env` and restart the bot with `pm2 restart <name>`. Without them, `/help topic:Privacy` says that no policy is linked.
+4. In the Developer Portal, go to **General Information** and set **Privacy Policy URL** and **Terms of Service URL** to the same links.
+
+If you change the bot to store or send other data, update your policy too.
 
 ## npm Scripts on the Server
 

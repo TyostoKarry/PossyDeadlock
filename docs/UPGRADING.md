@@ -12,6 +12,7 @@ What someone running the bot has to do for each release, beyond what `scripts/up
 ### Settings
 
 - `PM2_APP_NAME` (required) names the bot's pm2 process. Set it to `possydeadlock` to keep the current name. Step 4 below adds it.
+- `PRIVACY_URL` and `TERMS_URL` (optional) link your own privacy policy and terms of service in `/help`. See [DEPLOYMENT.md § Privacy Policy and Terms](DEPLOYMENT.md#privacy-policy-and-terms). Leave them empty if you have none; they need to be in `.env` for the check in step 4 to print nothing.
 
 ### Manual steps
 
@@ -76,6 +77,7 @@ From then on, update with `./scripts/update.sh`.
 ### Discord Developer Portal
 
 - To let users add the bot to their own account, go to **Installation** and set it up as in [DEPLOYMENT.md § Set Up Installation](DEPLOYMENT.md#2-set-up-installation): tick **User Install** and **Guild Install**, choose **Discord Provided Link**, and fill in the default install settings. The **Add the Bot** link in `/help` opens this Install Link, so it only works once it's set.
+- Go to **General Information** and set **Privacy Policy URL** and **Terms of Service URL** to the same links as `PRIVACY_URL` and `TERMS_URL`. Do this after upgrading, since the policy describes this release: earlier versions keep logs forever and keep a server's data after the bot is removed.
 
 ## [0.2.1] - 2026-06-21
 

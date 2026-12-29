@@ -28,6 +28,7 @@ Available to everyone. Replies are only visible to you.
 | `/help topic:Heroes` | Show a quick reference for `/heroes` commands. |
 | `/help topic:News` | Show a quick reference for `/news` commands. |
 | `/help topic:Steam` | Show a quick reference for `/steam` commands. |
+| `/help topic:Privacy` | Show what the bot stores and how to delete it. |
 
 Includes a dropdown to switch between topics without re-running the command.
 
